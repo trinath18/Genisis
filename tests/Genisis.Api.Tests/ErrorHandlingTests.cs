@@ -61,5 +61,8 @@ public class ErrorHandlingTests
         Assert.True(SqlErrorNumbers.IsTruncation(SqlErrorNumbers.StringTruncatedInColumn));
         Assert.True(SqlErrorNumbers.IsEncryptionKeyMissing(SqlErrorNumbers.MasterKeyNotOpen));
         Assert.False(SqlErrorNumbers.IsEncryptionKeyMissing(SqlErrorNumbers.Timeout));
+        Assert.True(SqlErrorNumbers.IsPermissionDenied(229));
+        Assert.True(SqlErrorNumbers.IsPermissionDenied(230));
+        Assert.False(SqlErrorNumbers.IsPermissionDenied(SqlErrorNumbers.KeyNotFoundOrNoPermission));
     }
 }

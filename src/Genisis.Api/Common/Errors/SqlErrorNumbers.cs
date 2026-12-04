@@ -18,6 +18,12 @@ public static class SqlErrorNumbers
     /// <summary>Cannot find the symmetric key / certificate, because it does not exist or the login has no permission on it.</summary>
     public const int KeyNotFoundOrNoPermission = 15151;
 
+    /// <summary>The EXECUTE / SELECT / ... permission was denied on an object: the API's login lacks a grant.</summary>
+    public const int PermissionDenied = 229;
+
+    /// <summary>The permission was denied on a column of an object.</summary>
+    public const int ColumnPermissionDenied = 230;
+
     /// <summary>Command timeout raised by SqlClient.</summary>
     public const int Timeout = -2;
 
@@ -38,4 +44,6 @@ public static class SqlErrorNumbers
     public static bool IsDuplicateKey(int number) => number is DuplicateKey or DuplicateIndexKey;
 
     public static bool IsEncryptionKeyMissing(int number) => number is MasterKeyNotOpen or DecryptionFailed;
+
+    public static bool IsPermissionDenied(int number) => number is PermissionDenied or ColumnPermissionDenied;
 }

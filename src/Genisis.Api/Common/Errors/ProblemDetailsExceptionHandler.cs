@@ -28,6 +28,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
                 (StatusCodes.Status500InternalServerError, "No permission on the encryption key",
                     "The database login the API uses cannot open the member encryption key, so member details cannot be saved. Nothing was saved. " +
                     "Ask your DBA to run sql/hosting/grant-api-login.sql (it grants the key and certificate)."),
+            SqlException e when SqlErrorNumbers.IsPermissionDenied(e.Number) =>
+                (StatusCodes.Status500InternalServerError, "No database permission",
+                    "The database login the API uses is not allowed to run part of this request, so nothing was saved. " +
+                    "Ask your DBA to run sql/hosting/grant-api-login.sql (the API log names the object)."),
             SqlException { Number: SqlErrorNumbers.Timeout } =>
                 (StatusCodes.Status504GatewayTimeout, "Database timeout", "The request took too long. Narrow the filters and try again."),
             SqlException { Number: SqlErrorNumbers.MissingProcedure } =>

@@ -69,9 +69,9 @@ public static class DcuReportEngine
 
     /// <summary>The cells of every row.</summary>
     public static List<string[]> Build(DcuReportDefinition report, IEnumerable<DcuRow> rows, DcuLookupData lookups) =>
-        rows.Select(row => report.Columns.Select(c => Cell(report, c, row, lookups)).ToArray()).ToList();
+        rows.Select((row, index) => report.Columns.Select(c => Cell(report, c, row, lookups, index)).ToArray()).ToList();
 
-    private static string Cell(DcuReportDefinition report, DcuColumnDefinition c, DcuRow row, DcuLookupData lookups) => c.Kind switch
+    private static string Cell(DcuReportDefinition report, DcuColumnDefinition c, DcuRow row, DcuLookupData lookups, int index) => c.Kind switch
     {
         "text" => Text(c, row),
         "money" => Money(c, row),
@@ -83,13 +83,21 @@ public static class DcuReportEngine
         "icd" => row.Text(c.Field!)?.Trim() is { Length: > 0 } code && lookups.IcdDescriptions.TryGetValue(code, out var description) ? description : "",
         "notYetBordx" => Amount(row.Text("CASNumber")?.Trim() is { } no && lookups.CaseBordx.TryGetValue(no, out var a) ? a.NotYetBordx : null),
         "bordxed" => Amount(row.Text("CASNumber")?.Trim() is { } no2 && lookups.CaseBordx.TryGetValue(no2, out var b) ? b.Bordxed : null),
+        "abs" => row.Number(c.Field!) is { } v ? Math.Abs(v).ToString(Plain, CultureInfo.InvariantCulture) : c.Zero ?? "",
+        "rowNo" => (index + 1).ToString(CultureInfo.InvariantCulture),
+        "blank" => "",
+        "perDay" => PerDay(report, c, row, lookups),
+        "dayRatio" => DayRatio(report, c, row, lookups),
+        "combinedIcd" => CombinedIcd(row),
+        "backToBack" => BackToBack(row),
         _ => "",
     };
 
     private static string Amount(decimal? value) => value is { } v ? v.ToString(Paren, CultureInfo.InvariantCulture) : "";
 
     /// <summary>A text column: the field, trimmed when the desktop trimmed it; an empty field is the label ("Empty") the column has, or nothing.</summary>
-    private static string Text(DcuColumnDefinition c, DcuRow row) => row.Text(c.Field!) is { } text ? (c.Trim ? text.Trim() : text) : c.Empty ?? "";
+    private static string Text(DcuColumnDefinition c, DcuRow row) =>
+        (row.Text(c.Field!) ?? c.Alt?.Select(row.Text).FirstOrDefault(t => t is not null)) is { } text ? (c.Trim ? text.Trim() : text) : c.Empty ?? "";
 
     private static string Money(DcuColumnDefinition c, DcuRow row)
     {
@@ -111,15 +119,50 @@ public static class DcuReportEngine
     private static string Ratio(DcuColumnDefinition c, DcuRow row)
     {
         var den = row.Number(c.Den!) ?? 0m;
-        return den == 0 ? 0m.ToString(Plain, CultureInfo.InvariantCulture) : Math.Round((row.Number(c.Num!) ?? 0m) / den, 0, MidpointRounding.ToEven).ToString(Plain, CultureInfo.InvariantCulture);
+        return den == 0 ? 0m.ToString(Plain, CultureInfo.InvariantCulture) : Math.Round((row.Number(c.Num!) ?? 0m) / den, c.Decimals, MidpointRounding.ToEven).ToString(Plain, CultureInfo.InvariantCulture);
     }
+
+    /// <summary>HOSSumListing1's average cost per day: the field over the days of the group (1 when it has none), rounded.</summary>
+    private static string PerDay(DcuReportDefinition report, DcuColumnDefinition c, DcuRow row, DcuLookupData lookups)
+    {
+        var days = Days(report, row, lookups) is { } d && d != 0 ? d : 1m;
+        return Math.Round((row.Number(c.Field!) ?? 0m) / days, 0, MidpointRounding.ToEven).ToString(Plain, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>HOSSumListing1's average duration: the days of the group (1 when it has none) over the field, as a whole number.</summary>
+    private static string DayRatio(DcuReportDefinition report, DcuColumnDefinition c, DcuRow row, DcuLookupData lookups)
+    {
+        var days = Days(report, row, lookups) is { } d && d != 0 ? d : 1m;
+        var den = row.Number(c.Field!) ?? 0m;
+        return den == 0 ? "0" : Math.Round(days / den, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The general listing's combined ICD: the first diagnosis and the second and third final diagnoses, joined by "/".</summary>
+    private static string CombinedIcd(DcuRow row)
+    {
+        var text = row.Text("FirstDiag")?.Trim() ?? "";
+        foreach (var f in new[] { "FinalDiag2", "FinalDiag3" })
+            if (row.Text(f) is { } d) text += "/" + d.Trim();
+        return text;
+    }
+
+    /// <summary>The BTBG listing's back-to-back amount: what the member is owed as a figure, what the member owes in brackets when the hospital was paid, otherwise 0.00.</summary>
+    private static string BackToBack(DcuRow row)
+    {
+        var mbm = row.Number("Pay2MBM");
+        if (mbm < 0) return (-mbm.Value).ToString(Plain, CultureInfo.InvariantCulture);
+        if (mbm > 0 && row.Number("Pay2HOS") is { } hos && hos != 0) return "(" + mbm.Value.ToString(Plain, CultureInfo.InvariantCulture) + ")";
+        return "0.00";
+    }
+
+    /// <summary>The days of a row: the query's NoofDay, or the duration case's sum of the row's group.</summary>
+    private static decimal? Days(DcuReportDefinition report, DcuRow row, DcuLookupData lookups) =>
+        report.DurationCase is null ? row.Number("NoofDay") : lookups.Durations.TryGetValue(GroupKey(row, report.DurationKeys), out var sum) ? sum : null;
 
     /// <summary>The duration of stay: the query's NoofDay for a Claim report or the general listing, the duration case's sum of the group for a Case report; none is shown as 1 (the desktop's rule), nothing as blank.</summary>
     private static string Duration(DcuReportDefinition report, DcuRow row, DcuLookupData lookups)
     {
-        decimal? days;
-        if (report.DurationCase is null) days = row.Number("NoofDay");
-        else days = lookups.Durations.TryGetValue(GroupKey(row, report.DurationKeys), out var sum) ? sum : null;
+        var days = Days(report, row, lookups);
         return days is null ? "" : days == 0 ? "1" : days.Value.ToString("0.##", CultureInfo.InvariantCulture);
     }
 }

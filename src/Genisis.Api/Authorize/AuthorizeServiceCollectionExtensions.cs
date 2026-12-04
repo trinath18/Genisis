@@ -1,3 +1,4 @@
+using Genisis.Api.Authorize.ClaimTracking;
 using Genisis.Api.Authorize.Dcu;
 
 namespace Genisis.Api.Authorize;
@@ -10,6 +11,8 @@ public static class AuthorizeServiceCollectionExtensions
     {
         services.AddSingleton<IDcuReportRepository, DcuReportRepository>();
         services.AddScoped<DcuReportService>();
+        services.AddSingleton<IClaimTrackingRepository, ClaimTrackingRepository>();
+        services.AddScoped<ClaimTrackingService>();
         return services;
     }
 }

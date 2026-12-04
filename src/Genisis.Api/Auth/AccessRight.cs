@@ -146,6 +146,9 @@ public static class AccessRight
     /// <summary>Authorize Claims > DCU Tracking > Claim Report (mnuReport1) has no click handler in the desktop; it is gated like Claim Tracking, the other claim report (CheckAccess(16)): a decision.</summary>
     public const int AuthorizeDcuReport = 16;
 
+    /// <summary>Authorize Claims > Claim Tracking > Claim Report 1 to 4: the desktop's ClaimTracking..ClaimTracking4_Click asked CheckAccess(16) (the Jupiter menu items had no handler).</summary>
+    public const int AuthorizeClaimTracking = 16;
+
     /// <summary>Receipt > Others (mnuOthers) has no click handler in the desktop; it is gated like Receipt Tracking and the other Receipt screens, position 9 (a decision).</summary>
     public const int ReceiptOthers = 9;
 

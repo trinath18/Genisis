@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Authorize/Dcu/DcuReportCatalog.json" LogicalName="Genisis.Api.Authorize.Dcu.DcuReportCatalog.json" />
+    <EmbeddedResource Include="Authorize/ClaimTracking/ClaimTrackingCatalog.json" LogicalName="Genisis.Api.Authorize.ClaimTracking.ClaimTrackingCatalog.json" />
   </ItemGroup>
 
   <ItemGroup>

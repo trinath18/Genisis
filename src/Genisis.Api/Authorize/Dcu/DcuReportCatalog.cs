@@ -13,7 +13,7 @@ public sealed class DcuColumnDefinition
     /// <summary>True for a column the desktop right-aligned (numbers).</summary>
     public bool Right { get; set; }
 
-    /// <summary>text, money, date, claimNo, yearMonth, ratio, duration, icd, notYetBordx, bordxed or efficiency.</summary>
+    /// <summary>text, money, date, claimNo, yearMonth, ratio, duration, icd, notYetBordx, bordxed or efficiency; and for Claim Report 1 abs, rowNo, blank, perDay, dayRatio, combinedIcd and backToBack.</summary>
     public string Kind { get; set; } = "text";
 
     /// <summary>The field of the query row the column shows (the ICD code of an icd column).</summary>
@@ -39,6 +39,12 @@ public sealed class DcuColumnDefinition
 
     /// <summary>ratio: the denominator field.</summary>
     public string? Den { get; set; }
+
+    /// <summary>ratio: the decimals the quotient is rounded to (the desktop's Round(x, n)); 0 by default.</summary>
+    public int Decimals { get; set; }
+
+    /// <summary>text: the fields shown, in turn, when the field is empty.</summary>
+    public List<string>? Alt { get; set; }
 }
 
 /// <summary>One report: a Claim or Case list of one report type and selection (a routine of the desktop form).</summary>

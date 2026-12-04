@@ -24,6 +24,7 @@ END
 SET @s += N'GRANT EXECUTE ON SCHEMA::genisis TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASOthers TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASOthers2 TO ' + @q + N';';
+SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASOthers_2015 TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASRemark TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASRemark2 TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjInsertCASRemark3 TO ' + @q + N';';
@@ -36,6 +37,7 @@ SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCAS TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCAS1 TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASOthers TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASOthers2 TO ' + @q + N';';
+SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASOthers_2015 TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASRemark TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASRemark2 TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Case_AdjUpdateCASRemark3 TO ' + @q + N';';
@@ -62,6 +64,7 @@ SET @s += N'GRANT EXECUTE ON OBJECT::dbo.SearchCasHistorySuppmgmt TO ' + @q + N'
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.SearchCasHistorymgmt TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.SearchMBMCas TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.SearchMBMCovPersonsProc TO ' + @q + N';';
+SET @s += N'GRANT EXECUTE ON OBJECT::dbo.SearchWorksheet TO ' + @q + N';';
 -- called through genisis synonyms or from inside genisis procedures (cross-database writes)
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBM_HIS TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBMCovPersonsNew TO ' + @q + N';';

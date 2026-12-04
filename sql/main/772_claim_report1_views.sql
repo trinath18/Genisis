@@ -1,6 +1,6 @@
 -- Authorize Claims > Claim Tracking > Claim Report 1: what the lists read that the worksheet's views no longer give.
 -- Reminder Report read dbo.VIEW_CLMReportClaim3, which no longer binds (it reads VIEW_CLMReportClaim.BordxStatus, a column that view lost); this is that view with the bordx status
--- taken from the bordx itself. The Duration lists (Cashless, Reimbursement) count the days to BordxPAYSentDate, which VIEW_NEWCLMReport never had; ClaimReport1_Sent adds it from the bordx.
+-- taken from the bordx itself.
 CREATE OR ALTER VIEW genisis.ClaimReport1_Reminder
 AS
 SELECT DISTINCT
@@ -27,9 +27,6 @@ LEFT OUTER JOIN genisis.WS_ClmReminder m
 LEFT OUTER JOIN genisis.WS_Bordx b ON b.BordxRefNo = c.BordxRefNo;
 GO
 
-CREATE OR ALTER VIEW genisis.ClaimReport1_Sent
-AS
-SELECT r.*, b.BordxPAYSentDate
-FROM genisis.WS_ClaimReport r
-LEFT OUTER JOIN genisis.WS_Bordx b ON b.BordxRefNo = r.BordxRefNo;
+-- The Duration lists count the days to the bordx date (the desktop's BordxPAYSentDate is never kept), which VIEW_NEWCLMReport has: the view that added the sent date goes.
+DROP VIEW IF EXISTS genisis.ClaimReport1_Sent;
 GO

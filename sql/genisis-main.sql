@@ -12472,10 +12472,10 @@ BEGIN
         (N'227', N'SELECT TOP (@max) MONTH(CaseRegDate) AS Month, YEAR(CaseRegDate) AS Year, COUNT(DISTINCT CASNumber) AS TotalCases, SUM(CLMTotalActual) AS TotalActual, SUM(CLMTotalApproved) AS TotalApproved, SUM(NoofDay) AS NoofDay, SUM(CLMBTBGAmt) as CLMBTBGAmt From genisis.WS_ClaimReport Where 0 = 0{W}GROUP BY MONTH(CaseRegDate), YEAR(CaseRegDate) ORDER BY MONTH(CaseRegDate), YEAR(CaseRegDate)'),
         (N'228', N'SELECT TOP (@max) CASNumber, ClaimVersion, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, CLMTotalActual as TotalActual, CLMTotalApproved as TotalApproved, CLMPayableByMedix2M as Pay2MBM, CLMPayableByMedix2H as Pay2Hos FROM genisis.WS_ClaimReport Where 0 = 0{W}GROUP BY CASNumber, ClaimVersion, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, CLMTotalActual, CLMTotalApproved, CLMPayableByMedix2M, CLMPayableByMedix2H ORDER BY CASNumber, ClaimVersion, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, CLMTotalActual, CLMTotalApproved, CLMPayableByMedix2M, CLMPayableByMedix2H'),
         (N'229', N'SELECT TOP (@max) CASNumber, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, SUM(CLMTotalActual) as TotalActual, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMPayableByMedix2M) as Pay2MBM, SUM(CLMPayableByMedix2H) as Pay2Hos FROM genisis.WS_ClaimReport Where 0 = 0{W}GROUP BY CASNumber, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, CLMPayableByMedix2M, CLMPayableByMedix2H ORDER BY CASNumber, BordxRefNo, MBMNumber, MBMEmployeeNo, PatientName, ICNo, PLNCode, HOSName, DiaFinalDiag1, CASPAYType, CaseRegDate, CASDateAdmitted, CASDischargeDate, CLMPayableByMedix2M, CLMPayableByMedix2H'),
-        (N'230', N'SELECT TOP (@max) COUNT(CASNumber) AS TotalClaims, DateDiff(d, CASDischargeDate, BordxPAYSentDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.ClaimReport1_Sent WHERE 0 = 0{W}GROUP BY ClaimVersion, DateDiff(d, CASDischargeDate, BordxPAYSentDate) ORDER BY ClaimVersion, DateDiff(d, CASDischargeDate, BordxPAYSentDate)'),
-        (N'231', N'SELECT TOP (@max) COUNT(CASNumber) AS TotalClaims, DateDiff(d, CASDRD, BordxPAYSentDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.ClaimReport1_Sent WHERE 0 = 0{W}GROUP BY ClaimVersion, DateDiff(d, CASDRD, BordxPAYSentDate) ORDER BY ClaimVersion, DateDiff(d, CASDRD, BordxPAYSentDate)'),
-        (N'232', N'SELECT TOP (@max) COUNT(DISTINCT CASNumber) AS TotalCases, DateDiff(d, CASDischargeDate, BordxPAYSentDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.ClaimReport1_Sent WHERE 0 = 0{W}GROUP BY DateDiff(d, CASDischargeDate, BordxPAYSentDate) ORDER BY DateDiff(d, CASDischargeDate, BordxPAYSentDate)'),
-        (N'233', N'SELECT TOP (@max) COUNT(DISTINCT CASNumber) AS TotalCases, DateDiff(d, CASDRD, BordxPAYSentDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.ClaimReport1_Sent WHERE 0 = 0{W}GROUP BY DateDiff(d, CASDRD, BordxPAYSentDate) ORDER BY DateDiff(d, CASDRD, BordxPAYSentDate)')
+        (N'230', N'SELECT TOP (@max) COUNT(CASNumber) AS TotalClaims, DateDiff(d, CASDischargeDate, BordxDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.WS_ClaimReport WHERE 0 = 0{W}GROUP BY ClaimVersion, DateDiff(d, CASDischargeDate, BordxDate) ORDER BY ClaimVersion, DateDiff(d, CASDischargeDate, BordxDate)'),
+        (N'231', N'SELECT TOP (@max) COUNT(CASNumber) AS TotalClaims, DateDiff(d, CASDRD, BordxDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.WS_ClaimReport WHERE 0 = 0{W}GROUP BY ClaimVersion, DateDiff(d, CASDRD, BordxDate) ORDER BY ClaimVersion, DateDiff(d, CASDRD, BordxDate)'),
+        (N'232', N'SELECT TOP (@max) COUNT(DISTINCT CASNumber) AS TotalCases, DateDiff(d, CASDischargeDate, BordxDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.WS_ClaimReport WHERE 0 = 0{W}GROUP BY DateDiff(d, CASDischargeDate, BordxDate) ORDER BY DateDiff(d, CASDischargeDate, BordxDate)'),
+        (N'233', N'SELECT TOP (@max) COUNT(DISTINCT CASNumber) AS TotalCases, DateDiff(d, CASDRD, BordxDate) as Duration, SUM(CLMTotalApproved) as TotalApproved, SUM(CLMBTBGAmt) as CLMBTBGAmt FROM genisis.WS_ClaimReport WHERE 0 = 0{W}GROUP BY DateDiff(d, CASDRD, BordxDate) ORDER BY DateDiff(d, CASDRD, BordxDate)')
     ) d (cas, sel)
     WHERE d.cas = @case;
 
@@ -12488,7 +12488,7 @@ GO
 -- ===== main/772_claim_report1_views.sql =====
 -- Authorize Claims > Claim Tracking > Claim Report 1: what the lists read that the worksheet's views no longer give.
 -- Reminder Report read dbo.VIEW_CLMReportClaim3, which no longer binds (it reads VIEW_CLMReportClaim.BordxStatus, a column that view lost); this is that view with the bordx status
--- taken from the bordx itself. The Duration lists (Cashless, Reimbursement) count the days to BordxPAYSentDate, which VIEW_NEWCLMReport never had; ClaimReport1_Sent adds it from the bordx.
+-- taken from the bordx itself.
 CREATE OR ALTER VIEW genisis.ClaimReport1_Reminder
 AS
 SELECT DISTINCT
@@ -12515,11 +12515,8 @@ LEFT OUTER JOIN genisis.WS_ClmReminder m
 LEFT OUTER JOIN genisis.WS_Bordx b ON b.BordxRefNo = c.BordxRefNo;
 GO
 
-CREATE OR ALTER VIEW genisis.ClaimReport1_Sent
-AS
-SELECT r.*, b.BordxPAYSentDate
-FROM genisis.WS_ClaimReport r
-LEFT OUTER JOIN genisis.WS_Bordx b ON b.BordxRefNo = r.BordxRefNo;
+-- The Duration lists count the days to the bordx date (the desktop's BordxPAYSentDate is never kept), which VIEW_NEWCLMReport has: the view that added the sent date goes.
+DROP VIEW IF EXISTS genisis.ClaimReport1_Sent;
 GO
 
 PRINT N'Done.';

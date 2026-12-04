@@ -121,9 +121,10 @@ FROM (VALUES (N'WS_Claim', @WorksheetDb, N'Claim'), (N'WS_ClaimInvoice', @Worksh
     -- Authorize Claims > Claim Tracking (Claim Reports 1 to 4): the report views of the worksheet database (770_)
     (N'WS_ClmRpt3', @WorksheetDb, N'VIEW_CLMReport3'), (N'WS_ClmRpt3Inv', @WorksheetDb, N'VIEW_CLMReport3_1'), (N'WS_ClmRpt3Val', @WorksheetDb, N'VIEW_CLMReport3_2'),
     (N'WS_ClmRpt3Cas', @WorksheetDb, N'VIEW_CLMReportCas3'), (N'WS_ClmRpt4', @WorksheetDb, N'VIEW_CLMReport4'),
-    -- Claim Report 1: the case durations, the doctor listings, the bordx listing and the reminders (its other lists read VIEW_NEWCLMReport, genisis.WS_ClaimReport)
+    -- Claim Report 1: the case durations, the doctor listings and the bordx listing (its other lists read VIEW_NEWCLMReport, genisis.WS_ClaimReport), and what the reminder list is built from
+    -- (genisis.ClaimReport1_Reminder: the worksheet's VIEW_CLMReportClaim3 no longer binds)
     (N'WS_ClmRpt1Cas', @WorksheetDb, N'VIEW_CLMReportCas2_1'), (N'WS_ClmRpt1Doc', @WorksheetDb, N'VIEW_CLMReport2'), (N'WS_ClmRpt1Bordx', @WorksheetDb, N'VIEW_CLMReport2_1'),
-    (N'WS_ClmRpt1Rem', @WorksheetDb, N'VIEW_CLMReportClaim3'),
+    (N'WS_ClmRpt1Claim', @WorksheetDb, N'VIEW_CLMReportClaim'), (N'WS_ClaimOthersTwo', @WorksheetDb, N'ClaimOthersTwo'), (N'WS_ClmReminder', @WorksheetDb, N'CLMReminder'),
     -- the Payment screens rebuilt without their source (690_ and later)
     (N'Pay_TrackHospital', @PaymentDb, N'VIEW_PaymentHos_Tracking'), (N'Pay_TrackPaymentMember', @PaymentDb, N'VIEW_Payment_Tracking'),
     (N'Pay_Payment2PAY', @PaymentDb, N'Payment2PAY'), (N'Pay_PaymentOthers', @PaymentDb, N'PaymentOthers'), (N'Pay_PVAccNo', @PaymentDb, N'PVAccNo'),

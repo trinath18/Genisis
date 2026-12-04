@@ -67,6 +67,13 @@ SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBM_HIS TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBMCovPersonsNew TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBMCovPersonsTwo TO ' + @q + N';';
 SET @s += N'GRANT EXECUTE ON OBJECT::dbo.Upload_MBMXref_HIS TO ' + @q + N';';
+-- The encrypt triggers on MBM, MBMTwo and MBMCoveredPersons (trgICEncrypt, trgMbmContactEncrypt, trgCICEncrypt) open SQLSymmetricKey_256 with
+-- SelfSignedCertificate. Without these two grants every update of a member fails with SQL error 15151 ("Cannot find the symmetric key ...") and is
+-- rolled back: Membership Adjustment / Registration, and Case Adjustment's Update (which refreshes the member's balance limit).
+IF EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = N'SQLSymmetricKey_256')
+    SET @s += N'GRANT VIEW DEFINITION ON SYMMETRIC KEY::SQLSymmetricKey_256 TO ' + @q + N';';
+IF EXISTS (SELECT 1 FROM sys.certificates WHERE name = N'SelfSignedCertificate')
+    SET @s += N'GRANT CONTROL ON CERTIFICATE::SelfSignedCertificate TO ' + @q + N';';
 EXEC (@s);
 GO
 

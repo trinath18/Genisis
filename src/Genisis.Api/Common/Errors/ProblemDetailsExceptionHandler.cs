@@ -24,6 +24,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
             SqlException e when SqlErrorNumbers.IsEncryptionKeyMissing(e.Number) =>
                 (StatusCodes.Status500InternalServerError, "Database encryption key not open",
                     "The database encryption key is not open on this SQL Server, so member details cannot be saved. Ask your DBA to open the database master key."),
+            SqlException { Number: SqlErrorNumbers.KeyNotFoundOrNoPermission } =>
+                (StatusCodes.Status500InternalServerError, "No permission on the encryption key",
+                    "The database login the API uses cannot open the member encryption key, so member details cannot be saved. Nothing was saved. " +
+                    "Ask your DBA to run sql/hosting/grant-api-login.sql (it grants the key and certificate)."),
             SqlException { Number: SqlErrorNumbers.Timeout } =>
                 (StatusCodes.Status504GatewayTimeout, "Database timeout", "The request took too long. Narrow the filters and try again."),
             SqlException { Number: SqlErrorNumbers.MissingProcedure } =>

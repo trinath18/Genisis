@@ -15,6 +15,9 @@ public static class SqlErrorNumbers
     /// <summary>An error occurred during decryption (encryption key missing or wrong).</summary>
     public const int DecryptionFailed = 15466;
 
+    /// <summary>Cannot find the symmetric key / certificate, because it does not exist or the login has no permission on it.</summary>
+    public const int KeyNotFoundOrNoPermission = 15151;
+
     /// <summary>Command timeout raised by SqlClient.</summary>
     public const int Timeout = -2;
 

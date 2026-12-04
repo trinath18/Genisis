@@ -118,7 +118,8 @@ CI (`.github/workflows/ci.yml` in each repository) runs build with warnings as e
 - **The hosted login cannot write members.** `MBM` and `MBMCoveredPersons` have AFTER INSERT, UPDATE triggers (`trgICEncrypt`, `trgCICEncrypt`) that `OPEN SYMMETRIC KEY SQLSymmetricKey_256 DECRYPTION BY CERTIFICATE SelfSignedCertificate`; the Windows
   login of the development machine can, `apiuser` cannot (`Cannot find the symmetric key ... or you do not have permission`, checked 2026-10-31 with `EXECUTE AS LOGIN`), so every update of a member or covered person
   through the Railway deployment fails and is rolled back (the Membership screens, Generate Invoice's stamping of covered persons). The fix needs the DBA: `GRANT VIEW DEFINITION ON SYMMETRIC KEY::SQLSymmetricKey_256`
-  and `GRANT CONTROL ON CERTIFICATE::SelfSignedCertificate` to the login, or `WITH EXECUTE AS OWNER` on the five encrypt triggers. It was not changed because it touches the encryption keys.
+  and `GRANT CONTROL ON CERTIFICATE::SelfSignedCertificate` to the login; both grants are now in `sql/hosting/grant-api-login.sql` (run it as a sysadmin). Case Adjustment's Update fails the same way,
+  because it refreshes the member's balance limit (`Case_AdjUpdateBalLmt` updates `MBM`). Until the grants are run the screens show "The database login the API uses cannot open the member encryption key".
 - **A running API locks `Genisis.Api.exe`**; stop it before building or testing.
 - **`CASLG.LGNo` is `numeric` in the database** while the API models use `int`: procedures cast it (`CAST(LGNo AS int)`); do the same for any new numeric key that maps to an `int`.
 - **Date strings:** the UI shows and types `dd/mm/yyyy`; the API takes and returns ISO dates; a few desktop columns store dates as text (for example the audit visit date as `mm/dd/yyyy`) and the procedures

@@ -33,6 +33,15 @@ public record SurgicalScheduleRow
     /// <summary>SURIndex.</summary>
     public int Index { get; set; }
 
+    /// <summary>The row's payor code (useful when listing all payors).</summary>
+    public string? Payor { get; set; }
+
+    /// <summary>The row's plan code (useful when listing all plans).</summary>
+    public string? PlanCode { get; set; }
+
+    /// <summary>The row's plan description.</summary>
+    public string? PlanDescription { get; set; }
+
     /// <summary>SurgMainCat.</summary>
     public string? MainCategory { get; set; }
 
@@ -46,9 +55,18 @@ public record SurgicalScheduleRow
 /// <summary>A plan and its schedule.</summary>
 public record SurgicalScheduleResult(SurgicalSchedulePlan Plan, List<SurgicalScheduleRow> Rows);
 
-/// <summary>The payor and plan whose schedule is shown.</summary>
+/// <summary>The payor and plan whose schedule is shown; <see cref="All"/> ("00") as either lists every payor's or plan's schedule.</summary>
 public class SurgicalScheduleQuery
 {
+    /// <summary>The code that means all payors or all plans (no payor or plan uses it).</summary>
+    public const string All = "00";
+
+    /// <summary>Whether the payor or the plan is <see cref="All"/>: a list for review, not one plan's schedule to change.</summary>
+    public bool ListsAll => IsAll(Payor) || IsAll(Plan);
+
+    /// <summary>Whether a code is <see cref="All"/>.</summary>
+    public static bool IsAll(string? code) => string.Equals(code?.Trim(), All, StringComparison.Ordinal);
+
     /// <summary>Payor code.</summary>
     public string? Payor { get; set; }
 
@@ -88,6 +106,7 @@ public sealed class SurgicalScheduleRequestValidator : RequestValidator<Surgical
     {
         RuleFor(q => q.Payor).Must(p => !string.IsNullOrWhiteSpace(p)).WithMessage("Please Select Payor!");
         RuleFor(q => q.Plan).Must(p => !string.IsNullOrWhiteSpace(p)).WithMessage("Please Enter Plan Code!");
+        RuleFor(q => q).Must(q => !q.ListsAll).WithName("plan").WithMessage("Choose one payor and one plan code (not 00 - All) to change the surgical schedule.");
         RuleFor(q => q.MainCategory).Must(m => !string.IsNullOrWhiteSpace(m)).WithMessage("Please Enter Surgical Main Category!");
         RuleFor(q => q.MainCategory).Must(m => (m ?? "").Trim().Length <= 50).WithMessage("Surgical Main Category can have at most 50 characters.");
         RuleFor(q => q.SubCategory).Must(s => (s ?? "").Trim().Length <= 200).WithMessage("Surgical Sub Category can have at most 200 characters.");
@@ -149,11 +168,23 @@ public class SurgicalScheduleService(IDbSessions sessions, ISurgicalScheduleRepo
         return await repository.GetPayorsAsync(session);
     }
 
-    /// <summary>The plan and its schedule. Throws <see cref="NotFoundException"/> when the payor has no such plan.</summary>
+    /// <summary>The plan and its schedule. Throws <see cref="NotFoundException"/> when the payor has no such plan. With "00" as the payor or the plan it is
+    /// the schedule of every payor or plan (for an audit review), each row with its payor and plan.</summary>
     public async Task<SurgicalScheduleResult> GetAsync(SurgicalScheduleQuery query)
     {
         var (payor, plan) = Key(query);
         await using var session = await sessions.OpenAsync();
+        if (query.ListsAll)
+        {
+            var description = (SurgicalScheduleQuery.IsAll(payor), SurgicalScheduleQuery.IsAll(plan)) switch
+            {
+                (true, true) => "All payors, all plans",
+                (true, false) => $"Plan {plan} of all payors",
+                _ => $"All plans of payor {payor}",
+            };
+            var all = new SurgicalSchedulePlan { Payor = payor, PlanCode = plan, Description = description };
+            return new SurgicalScheduleResult(all, await repository.GetRowsAsync(session, payor, plan));
+        }
         var found = await repository.GetPlanAsync(session, payor, plan) ?? throw new NotFoundException($"Plan {plan} of payor {payor} was not found.");
         return new SurgicalScheduleResult(found, await repository.GetRowsAsync(session, payor, plan));
     }
@@ -176,6 +207,7 @@ public class SurgicalScheduleService(IDbSessions sessions, ISurgicalScheduleRepo
     /// <summary>Deletes a row of the plan.</summary>
     public async Task DeleteAsync(int index, SurgicalScheduleQuery query, string userCode)
     {
+        if (query.ListsAll) throw new BusinessRuleException("Choose one payor and one plan code (not 00 - All) to change the surgical schedule.");
         var (payor, plan) = Key(query);
         await using var session = await sessions.BeginAsync();
         if (await repository.DeleteAsync(session, index, payor, plan) == StoredProcedures.NotFound) throw new NotFoundException("The row was not found. Search again.");

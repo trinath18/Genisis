@@ -21,14 +21,19 @@ BEGIN
 END
 GO
 
--- The surgical schedule of a payor's plan.
+-- The surgical schedule of a payor's plan. '00' as the payor or the plan code means all (no payor or plan uses that code): the list of every payor's or
+-- plan's schedule for an audit review, each row with its payor and plan.
 CREATE OR ALTER PROCEDURE genisis.SurgSchedule_List
     @pay nvarchar(20), @plan nvarchar(20)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT SURIndex AS [Index], RTRIM(SurgMainCat) AS MainCategory, RTRIM(SurgSubCat) AS SubCategory, SurgPerc AS Percentage
-    FROM dbo.PLNSurgOperation WHERE PAYCode = @pay AND PLNCode = @plan ORDER BY SurgMainCat, SurgSubCat, SURIndex;
+    SELECT s.SURIndex AS [Index], RTRIM(s.PAYCode) AS Payor, RTRIM(s.PLNCode) AS PlanCode,
+        (SELECT TOP (1) RTRIM(p.PLNDescription) FROM dbo.PLN p WHERE p.PAYCode = s.PAYCode AND p.PLNCode = s.PLNCode ORDER BY p.PLNDescription) AS PlanDescription,
+        RTRIM(s.SurgMainCat) AS MainCategory, RTRIM(s.SurgSubCat) AS SubCategory, s.SurgPerc AS Percentage
+    FROM dbo.PLNSurgOperation s
+    WHERE (@pay = N'00' OR s.PAYCode = @pay) AND (@plan = N'00' OR s.PLNCode = @plan)
+    ORDER BY s.PAYCode, s.PLNCode, s.SurgMainCat, s.SurgSubCat, s.SURIndex;
 END
 GO
 

@@ -88,6 +88,32 @@ public class SurgicalScheduleRulesTests
         await Assert.ThrowsAsync<NotFoundException>(() => Service(sessions, new FakeRepository(deleteResult: 1)).DeleteAsync(9, new SurgicalScheduleQuery { Payor = "AX", Plan = "A1" }, "ZZTEST"));
         Assert.False(sessions.Last.Committed);
     }
+
+    [Theory]
+    [InlineData("00", "A1", true)]
+    [InlineData("AX", " 00 ", true)]
+    [InlineData("00", "00", true)]
+    [InlineData("AX", "A1", false)]
+    public void Zero_zero_lists_all_payors_or_plans(string payor, string plan, bool all) =>
+        Assert.Equal(all, new SurgicalScheduleQuery { Payor = payor, Plan = plan }.ListsAll);
+
+    [Fact]
+    public async Task A_00_search_lists_without_looking_up_one_plan()
+    {
+        var result = await Service(new FakeSessions(), new FakeRepository(planExists: false)).GetAsync(new SurgicalScheduleQuery { Payor = "AX", Plan = "00" });
+        Assert.Equal("All plans of payor AX", result.Plan.Description);
+        Assert.Single(result.Rows);
+        Assert.Null(new SurgicalScheduleQueryValidator().FirstError(new SurgicalScheduleQuery { Payor = "00", Plan = "00" }));
+    }
+
+    [Fact]
+    public async Task Rows_cannot_be_changed_or_deleted_on_00_All()
+    {
+        const string message = "Choose one payor and one plan code (not 00 - All) to change the surgical schedule.";
+        Assert.Equal(message, new SurgicalScheduleRequestValidator().FirstError(new SurgicalScheduleRequest { Payor = "AX", Plan = "00", MainCategory = "MAJOR", Percentage = 80 }));
+        var error = await Assert.ThrowsAnyAsync<BusinessRuleException>(() => Service(new FakeSessions(), new FakeRepository()).DeleteAsync(1, new SurgicalScheduleQuery { Payor = "00", Plan = "A1" }, "ZZTEST"));
+        Assert.Equal(message, error.Message);
+    }
 }
 
 /// <summary>Surgical Schedule against the database: every write runs in a transaction that is rolled back.</summary>

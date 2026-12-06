@@ -8,7 +8,7 @@ These scripts set up the **Azure test site's** main database (the trimmed copy, 
 |---|--------|--------------|---------------|
 | 1 | `sql/main/760_maintenance_surgical_schedule.sql` | Replaces the Surgical Schedule procedures: Payor or Plan Code **00** lists all, for an audit review | No (procedures only) |
 | 2 | `sql/hosting/azure-test-payor-names.sql` | Gives the 25 test payors made-up names (AC - AirCond Sdn Bhd … WK - Winter Clothings); keeps the real names in `genisis.PayRealNameBackup` | Yes: `dbo.PAY.PAYCompanyName` |
-| 3 | `sql/hosting/azure-test-company-info.sql` | Creates `dbo.Company` (missing in the test database) with one row, **GenesisOneOne**, for Maintenance > Company Info | Yes: new table and row |
+| 3 | `sql/hosting/azure-test-company-info.sql` | Creates `dbo.Company` (missing in the test database) with one row, **GENESIS1 ONE**, for Maintenance > Company Info | Yes: new table and row |
 
 Script 1 is also part of `sql/genisis-main.sql`; running that whole file instead does the same (and more), but needs its first section checked
 for your database names.
@@ -44,14 +44,14 @@ for your database names.
    ```
 
    Expected messages: script 2 prints `25 payor name(s) changed.` the first time (`0` after that); script 3 prints `dbo.Company created.` and
-   `GenesisOneOne company row added.` the first time. A message starting `Not the Azure test database` means the wrong database was picked:
+   `GENESIS1 ONE company row added.` the first time (or `Company name changed to GENESIS1 ONE.` if an earlier run added `GenesisOneOne`). A message starting `Not the Azure test database` means the wrong database was picked:
    nothing was changed.
 
 5. **Check** (the API reads lists again after about 5 minutes; reload the page):
    * Maintenance > Surgical Schedule: Payor `00 - All`, Plan Code `00`, Search: no "plan not found" error (the list stays empty until
      `dbo.PLNSurgOperation` has rows).
    * Case > Case Workflow > Tracking: the Payor list shows the made-up names.
-   * Maintenance > Company Info: Company Code `G11`, Company Name `GenesisOneOne`.
+   * Maintenance > Company Info: Company Code `G11`, Company Name `GENESIS1 ONE`.
 
 6. If the API runs with a least-privilege SQL login, the new procedure keeps its EXECUTE right (it is replaced, not dropped). Company Info
    needs read/write on `dbo.Company`, which `db_datareader` / `db_datawriter` already cover.

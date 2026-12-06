@@ -1,4 +1,4 @@
--- Azure test site only: Maintenance > Company Info shows "GenesisOneOne" instead of blank boxes and "The Company table is not in this database".
+-- Azure test site only: Maintenance > Company Info shows "GENESIS1 ONE" instead of blank boxes and "The Company table is not in this database".
 -- The desktop's dbo.Company table is not in the trimmed test database, so this creates it (the columns genisis.CompanyInfo_Get / _Save use,
 -- sql/main/630_maintenance_company_info.sql) and adds the one company row. After that the screen's Update button can change it.
 --
@@ -39,8 +39,14 @@ END
 IF NOT EXISTS (SELECT 1 FROM dbo.Company)
 BEGIN
     INSERT dbo.Company (COMCode, COMName, COMAddress, COMPhone, COMFax, COMEmail, COMHomepage, COMCurrentYear, COMLastUpdateUser, COMLastUpdateDate)
-    VALUES (N'G11', N'GenesisOneOne', NULL, NULL, NULL, NULL, NULL, YEAR(GETDATE()), N'SETUP', GETDATE());
-    PRINT N'GenesisOneOne company row added.';
+    VALUES (N'G11', N'GENESIS1 ONE', NULL, NULL, NULL, NULL, NULL, YEAR(GETDATE()), N'SETUP', GETDATE());
+    PRINT N'GENESIS1 ONE company row added.';
+END
+ELSE IF EXISTS (SELECT 1 FROM dbo.Company WHERE COMName = N'GenesisOneOne')
+BEGIN
+    -- The name an earlier version of this script used.
+    UPDATE dbo.Company SET COMName = N'GENESIS1 ONE', COMLastUpdateUser = N'SETUP', COMLastUpdateDate = GETDATE() WHERE COMName = N'GenesisOneOne';
+    PRINT N'Company name changed to GENESIS1 ONE.';
 END
 ELSE
     PRINT N'dbo.Company already has a row; kept as it is.';

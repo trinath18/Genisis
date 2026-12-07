@@ -79,4 +79,28 @@ public class MmaEntryTests
         Assert.False(result.Lines[1].Found);
         Assert.Equal(result.Lines[0].Rate!.ScheduleSurgeonMax, result.TotalScheduleMax);
     }
+    [Fact]
+    public async Task Procedures_are_found_by_code_prefix_or_narrative_and_wildcards_are_literal()
+    {
+        if (MainDb is null) return;
+        await SqlScripts.EnsureDeployedAsync(MainDb);
+        (string Code, string Narrative)? sample;
+        await using (var conn = new SqlConnection(MainDb))
+            sample = await conn.QueryFirstOrDefaultAsync<(string Code, string Narrative)?>(
+                "SELECT TOP (1) RTRIM(OPCSCode), RTRIM(OPCSNarrative) FROM genisis.Maint_MMAProcedures WHERE LEN(RTRIM(OPCSCode)) >= 3 AND LEN(RTRIM(OPCSNarrative)) >= 6");
+        if (sample is null) return;
+        var sessions = new DbSessions(new DbConnections(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:MainDb"] = MainDb }).Build()));
+        var service = new MmaEntryService(sessions, new MmaEntryRepository());
+
+        var byCode = await service.SearchProceduresAsync(sample.Value.Code[..3].ToLowerInvariant(), null);
+        Assert.Contains(byCode.Rows, r => r.Code == sample.Value.Code);
+        Assert.All(byCode.Rows, r => Assert.StartsWith(sample.Value.Code[..3], r.Code, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(byCode.Rows.Count, byCode.Rows.Select(r => r.Code).Distinct().Count());
+
+        var byNarrative = await service.SearchProceduresAsync(null, sample.Value.Narrative[1..6]);
+        Assert.Contains(byNarrative.Rows, r => r.Code == sample.Value.Code);
+        Assert.Empty((await service.SearchProceduresAsync("%", null)).Rows);
+        Assert.True((await service.SearchProceduresAsync(null, null)).Rows.Count <= MmaEntryService.SearchMaximumRows);
+    }
 }

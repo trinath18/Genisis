@@ -148,7 +148,23 @@ public interface IMmaEntryRepository
 {
     /// <summary>The rates of the given OPCS codes (codes the schedule lacks are missing from the result).</summary>
     Task<List<MmaRate>> RatesAsync(IDbSession session, IReadOnlyCollection<string> codes);
+
+    /// <summary>The OPCS codes whose code starts with <paramref name="code"/> and whose narrative holds <paramref name="narrative"/> (escaped LIKE fragments).</summary>
+    Task<List<MmaProcedureOption>> SearchProceduresAsync(IDbSession session, string? code, string? narrative, int top);
 }
+
+/// <summary>An OPCS code to pick, with its narrative.</summary>
+public record MmaProcedureOption
+{
+    /// <summary>The OPCS code.</summary>
+    public string Code { get; set; } = "";
+
+    /// <summary>The MMA narrative.</summary>
+    public string? Narrative { get; set; }
+}
+
+/// <summary>The OPCS codes found, and whether the list was cut at <see cref="MmaEntryService.SearchMaximumRows"/>.</summary>
+public record MmaProcedureSearchResult(List<MmaProcedureOption> Rows, bool Truncated);
 
 /// <inheritdoc />
 public sealed class MmaEntryRepository : IMmaEntryRepository
@@ -156,6 +172,10 @@ public sealed class MmaEntryRepository : IMmaEntryRepository
     /// <inheritdoc />
     public Task<List<MmaRate>> RatesAsync(IDbSession session, IReadOnlyCollection<string> codes) =>
         session.Connection.ProcQueryAsync<MmaRate>("genisis.MmaEntry_Rates", Parameters(codes), session.Transaction);
+
+    /// <inheritdoc />
+    public Task<List<MmaProcedureOption>> SearchProceduresAsync(IDbSession session, string? code, string? narrative, int top) =>
+        session.Connection.ProcQueryAsync<MmaProcedureOption>("genisis.MmaEntry_SearchProcedures", new { top, code, narrative }, session.Transaction);
 
     /// <summary>@c1..@c6: one parameter per procedure line.</summary>
     public static DynamicParameters Parameters(IReadOnlyCollection<string> codes)
@@ -174,6 +194,19 @@ public sealed class MmaEntryRepository : IMmaEntryRepository
 /// </summary>
 public class MmaEntryService(IDbSessions sessions, IMmaEntryRepository repository)
 {
+    /// <summary>The most OPCS codes a search lists.</summary>
+    public const int SearchMaximumRows = 500;
+
+    /// <summary>The OPCS codes to pick from (legacy frmSearchCPT): the code starting with <paramref name="code"/>, the narrative holding <paramref name="narrative"/>.</summary>
+    public async Task<MmaProcedureSearchResult> SearchProceduresAsync(string? code, string? narrative)
+    {
+        static string? Like(string? v) => string.IsNullOrWhiteSpace(v) ? null : SqlText.EscapeLike(v.Trim());
+        await using var session = await sessions.OpenAsync();
+        var rows = await repository.SearchProceduresAsync(session, Like(code?.ToUpperInvariant()), Like(narrative), SearchMaximumRows + 1);
+        var truncated = rows.Count > SearchMaximumRows;
+        return new(truncated ? rows[..SearchMaximumRows] : rows, truncated);
+    }
+
     /// <summary>Looks the codes up and calculates the totals.</summary>
     public async Task<MmaEntryResult> CalculateAsync(MmaEntryRequest request)
     {

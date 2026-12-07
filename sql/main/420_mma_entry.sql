@@ -22,3 +22,20 @@ BEGIN
     FROM ranked WHERE n = 1;
 END
 GO
+
+-- The OPCS codes to pick from (legacy frmSearchCPT, "Search Procedure", over MMAProcedures): the code starting with @code, the narrative
+-- holding @narrative (LIKE fragments escaped by the caller), at most @top rows.
+CREATE OR ALTER PROCEDURE genisis.MmaEntry_SearchProcedures
+    @top int, @code nvarchar(4000) = NULL, @narrative nvarchar(4000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP (@top) RTRIM(OPCSCode) AS Code, MIN(RTRIM(OPCSNarrative)) AS Narrative
+    FROM genisis.Maint_MMAProcedures
+    WHERE NULLIF(RTRIM(OPCSCode), N'') IS NOT NULL
+      AND (@code IS NULL OR OPCSCode LIKE @code + N'%') AND (@narrative IS NULL OR OPCSNarrative LIKE N'%' + @narrative + N'%')
+    GROUP BY RTRIM(OPCSCode)
+    ORDER BY RTRIM(OPCSCode)
+    OPTION (RECOMPILE);
+END
+GO

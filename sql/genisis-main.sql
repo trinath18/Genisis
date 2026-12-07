@@ -8806,6 +8806,23 @@ BEGIN
 END
 GO
 
+-- The OPCS codes to pick from (legacy frmSearchCPT, "Search Procedure", over MMAProcedures): the code starting with @code, the narrative
+-- holding @narrative (LIKE fragments escaped by the caller), at most @top rows.
+CREATE OR ALTER PROCEDURE genisis.MmaEntry_SearchProcedures
+    @top int, @code nvarchar(4000) = NULL, @narrative nvarchar(4000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP (@top) RTRIM(OPCSCode) AS Code, MIN(RTRIM(OPCSNarrative)) AS Narrative
+    FROM genisis.Maint_MMAProcedures
+    WHERE NULLIF(RTRIM(OPCSCode), N'') IS NOT NULL
+      AND (@code IS NULL OR OPCSCode LIKE @code + N'%') AND (@narrative IS NULL OR OPCSNarrative LIKE N'%' + @narrative + N'%')
+    GROUP BY RTRIM(OPCSCode)
+    ORDER BY RTRIM(OPCSCode)
+    OPTION (RECOMPILE);
+END
+GO
+
 -- ===== main/430_maintenance_member_dates.sql =====
 -- Maintenance > Member (legacy frmMaintenanceMembers, "Members Maintenance", tab "Valid Date Range"): the one row of dbo.MBMValidDateRange holds the date ranges a member's
 -- effective date, expiry date and date of birth must fall in. The desktop opened the whole table, edited its first row and added a row when the table was empty.
@@ -11030,8 +11047,16 @@ GO
 
 -- ===== main/630_maintenance_company_info.sql =====
 -- Maintenance > Company Info (legacy FrmMaintenanceComInfo, "Company Information"): the one row of dbo.Company with the company's code, name, address, phone, fax, e-mail, homepage and current year.
--- The desktop opened the whole table, edited its first row and added a row when the table was empty. The table is not in the development databases (the desktop's menu item was also disabled),
--- so these procedures say so instead of failing when it is missing; the column types are those the form implies (text for everything but the current year, which is a number).
+-- The desktop opened the whole table, edited its first row and added a row when the table was empty. The table was not in the databases (the desktop's menu item was disabled), so this script creates it;
+-- the procedures still say so instead of failing when it is missing; the column types are those the form implies (text for everything but the current year, which is a number).
+
+-- dbo.Company, created when the database does not have it (empty: the screen then says "Record not found" and Update adds the row). The columns are the
+-- desktop's (FrmMaintenanceComInfo); an existing table is left as it is.
+IF OBJECT_ID(N'dbo.Company', N'U') IS NULL
+    CREATE TABLE dbo.Company (
+        COMCode nvarchar(50) NOT NULL, COMName nvarchar(150) NULL, COMAddress nvarchar(200) NULL, COMPhone nvarchar(15) NULL, COMFax nvarchar(15) NULL,
+        COMEmail nvarchar(150) NULL, COMHomepage nvarchar(150) NULL, COMCurrentYear int NULL, COMLastUpdateUser nvarchar(20) NULL, COMLastUpdateDate datetime NULL);
+GO
 
 -- LoadCOMInfo: the first row. TableExists = 0 when dbo.Company is not in this database; Found = 0 when it has no row ("Record not found").
 CREATE OR ALTER PROCEDURE genisis.CompanyInfo_Get

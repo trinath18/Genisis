@@ -1,5 +1,6 @@
 using Genisis.Api.Maintenance.AccountTransaction;
 using Genisis.Api.Maintenance.CompanyInfo;
+using Genisis.Api.Maintenance.Hospitals;
 using Genisis.Api.Maintenance.MemberDates;
 using Genisis.Api.Maintenance.MmaEntry;
 using Genisis.Api.Maintenance.PanelHospitals;
@@ -27,6 +28,8 @@ public static class MaintenanceScreensServiceCollectionExtensions
         services.AddScoped<PanelHospitalMaintenanceService>();
         services.AddSingleton<ISurgicalScheduleRepository, SurgicalScheduleRepository>();
         services.AddScoped<SurgicalScheduleService>();
+        services.AddSingleton<IHospitalRepository, HospitalRepository>();
+        services.AddScoped<HospitalService>();
         services.AddSingleton<ICompanyInfoRepository, CompanyInfoRepository>();
         services.AddScoped<CompanyInfoService>();
         services.AddSingleton<IMemberDatesRepository, MemberDatesRepository>();

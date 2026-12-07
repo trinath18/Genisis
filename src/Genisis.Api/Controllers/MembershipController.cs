@@ -73,11 +73,14 @@ public class MembershipController(DbConnections db, IEnquiryTabsService tabs) : 
             insCode = Str(principal, "INSCode"),
             hltCode = Str(principal, "HLTCode"),
             effDate = principal.GetValueOrDefault("MBMPayorEffDate") as DateTime? ?? DateTime.Today,
+            expDate = principal.GetValueOrDefault("MBMPayorExpDate") as DateTime?,
         });
         var plan = await grid.ReadFirstOrDefaultAsync();
         var annualLimit = await grid.ReadFirstOrDefaultAsync();
         var clinic = await grid.ReadAsync();
         var benefitLimits = await grid.ReadAsync();
+        // Absent where the database still has the older procedure.
+        var casePolicyYear = grid.IsConsumed ? null : await grid.ReadFirstOrDefaultAsync();
 
         return Ok(new
         {
@@ -87,6 +90,7 @@ public class MembershipController(DbConnections db, IEnquiryTabsService tabs) : 
             annualLimit = annualLimit is null ? null : ToDictionary(annualLimit),
             clinic = ToDictionaries(clinic),
             benefitLimits = ToDictionaries(benefitLimits),
+            casePolicyYear = casePolicyYear is null ? null : ToDictionary(casePolicyYear),
         });
     }
 

@@ -39,7 +39,7 @@ END
 GO
 
 CREATE OR ALTER PROCEDURE genisis.Membership_Details
-    @mbmNumber nvarchar(4000), @plnCode nvarchar(4000), @insCode nvarchar(4000), @hltCode nvarchar(4000), @effDate datetime
+    @mbmNumber nvarchar(4000), @plnCode nvarchar(4000), @insCode nvarchar(4000), @hltCode nvarchar(4000), @effDate datetime, @expDate datetime = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -51,6 +51,13 @@ BEGIN
     SELECT PLNType, INSType, MBMPolEffDate, MBMPolExpDate FROM dbo.MBMCLNOthers WHERE MBMNumber = @mbmNumber;
     SELECT MBMCoveredID, MBMCancerAnnLmt, MBMCancerBalLmt, MBMKidneyAnnLmt, MBMKidneyBalLmt, MBMHomeNCAnnLmt, MBMHomeNCBalLmt
     FROM dbo.MBMBnfLmt WHERE MBMNumber = @mbmNumber;
+    -- The policy year of the member's latest case in this cover period: dbo.MBM.MBMPolicyYear is blank for nearly every member, and the year is
+    -- typed at case registration (CAS.CASPolYear). Shown on Prin Detail when the member has none.
+    SELECT TOP (1) CASPolYear AS PolicyYear, RTRIM(CASNumber) AS CaseNumber
+    FROM dbo.CAS
+    WHERE MBMNumber = @mbmNumber AND CASPolYear IS NOT NULL AND CASPolYear > 0
+      AND CASDateAdmitted >= @effDate AND (@expDate IS NULL OR CASDateAdmitted < DATEADD(DAY, 1, @expDate))
+    ORDER BY CASDateAdmitted DESC, CASNumber DESC;
 END
 GO
 

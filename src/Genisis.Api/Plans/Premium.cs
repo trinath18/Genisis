@@ -140,12 +140,13 @@ public class PremiumService(DbConnections db)
         }
     }
 
-    public async Task<(List<PremiumRow> Rows, bool Truncated)> SearchAsync(string? insured, string? payor, string? health, string? age, string? plan)
+    public async Task<(List<PremiumRow> Rows, bool Truncated)> SearchAsync(string? insured, string? payor, string? health, string? age, string? plan, int? max = null)
     {
+        var limit = ListSize.Resolve(max);
         await using var conn = db.MainDb();
         var rows = await conn.ProcQueryAsync<PremiumRow>("genisis.Premium_Search",
-            new { top = SearchLimit + 1, insured = U(insured), payor = U(payor), health = U(health), age = U(age), plan = U(plan) });
-        var truncated = rows.Count > SearchLimit;
-        return (truncated ? rows[..SearchLimit] : rows, truncated);
+            new { top = limit + 1, insured = U(insured), payor = U(payor), health = U(health), age = U(age), plan = U(plan) });
+        var truncated = rows.Count > limit;
+        return (truncated ? rows[..limit] : rows, truncated);
     }
 }

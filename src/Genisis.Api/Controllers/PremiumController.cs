@@ -11,10 +11,10 @@ namespace Genisis.Api.Controllers;
 public class PremiumController(PremiumService premiums) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Search(string? insuredCode, string? payorCode, string? healthCode, string? ageCode, string? planCode)
+    public async Task<IActionResult> Search(string? insuredCode, string? payorCode, string? healthCode, string? ageCode, string? planCode, int? max)
     {
-        var (rows, truncated) = await premiums.SearchAsync(insuredCode, payorCode, healthCode, ageCode, planCode);
-        return Ok(new { rows, truncated, limit = PremiumService.SearchLimit });
+        var (rows, truncated) = await premiums.SearchAsync(insuredCode, payorCode, healthCode, ageCode, planCode, max);
+        return Ok(new { rows, truncated, limit = ListSize.Resolve(max) });
     }
 
     [HttpPost]

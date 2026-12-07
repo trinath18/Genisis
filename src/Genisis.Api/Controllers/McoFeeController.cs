@@ -11,10 +11,10 @@ namespace Genisis.Api.Controllers;
 public class McoFeeController(McoFeeService fees) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Search(string? planCode, string? healthCode, string? insuredCode, DateTime? effectiveDate)
+    public async Task<IActionResult> Search(string? planCode, string? healthCode, string? insuredCode, DateTime? effectiveDate, int? max)
     {
-        var (rows, truncated) = await fees.SearchAsync(planCode, healthCode, insuredCode, effectiveDate);
-        return Ok(new { rows, truncated, limit = McoFeeService.SearchLimit });
+        var (rows, truncated) = await fees.SearchAsync(planCode, healthCode, insuredCode, effectiveDate, max);
+        return Ok(new { rows, truncated, limit = ListSize.Resolve(max) });
     }
 
     [HttpPost]

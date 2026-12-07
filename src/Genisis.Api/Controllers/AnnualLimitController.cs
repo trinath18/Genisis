@@ -20,10 +20,10 @@ public class AnnualLimitController(DbConnections db, AnnualLimitService limits) 
     }
 
     [HttpGet]
-    public async Task<IActionResult> Search(string? planCode, string? healthCode, string? insuredCode, string? payorCode, string? groupCompany)
+    public async Task<IActionResult> Search(string? planCode, string? healthCode, string? insuredCode, string? payorCode, string? groupCompany, int? max)
     {
-        var (rows, truncated) = await limits.SearchAsync(planCode, healthCode, insuredCode, payorCode, groupCompany);
-        return Ok(new { rows, truncated, limit = AnnualLimitService.SearchLimit });
+        var (rows, truncated) = await limits.SearchAsync(planCode, healthCode, insuredCode, payorCode, groupCompany, max);
+        return Ok(new { rows, truncated, limit = ListSize.Resolve(max) });
     }
 
     [HttpPost]

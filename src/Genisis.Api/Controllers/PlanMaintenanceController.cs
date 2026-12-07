@@ -34,10 +34,10 @@ public class PlanMaintenanceController(DbConnections db, PlanService plans) : Co
     public IActionResult ClientPlans([FromQuery] string? payorCode) => Ok(PlanValidator.ClientPlans(payorCode));
 
     [HttpGet]
-    public async Task<IActionResult> Search([FromQuery] PlanSearch search)
+    public async Task<IActionResult> Search([FromQuery] PlanSearch search, [FromQuery] int? max)
     {
-        var (rows, truncated) = await plans.SearchAsync(search);
-        return Ok(new { rows, truncated, limit = PlanService.SearchLimit });
+        var (rows, truncated) = await plans.SearchAsync(search, max);
+        return Ok(new { rows, truncated, limit = ListSize.Resolve(max) });
     }
 
     [HttpPost]

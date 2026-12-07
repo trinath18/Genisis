@@ -75,15 +75,16 @@ public class McoFeeService(DbConnections db)
         return null;
     }
 
-    public async Task<(List<McoFeeRow> Rows, bool Truncated)> SearchAsync(string? plan, string? health, string? insured, DateTime? effective)
+    public async Task<(List<McoFeeRow> Rows, bool Truncated)> SearchAsync(string? plan, string? health, string? insured, DateTime? effective, int? max = null)
     {
+        var limit = ListSize.Resolve(max);
         await using var conn = db.MainDb();
         var rows = await conn.ProcQueryAsync<McoFeeRow>("genisis.McoFee_Search", new
         {
-            top = SearchLimit + 1, plan = PlanKey.U(plan), health = PlanKey.U(health), insured = PlanKey.U(insured), effective = effective?.Date,
+            top = limit + 1, plan = PlanKey.U(plan), health = PlanKey.U(health), insured = PlanKey.U(insured), effective = effective?.Date,
         });
-        var truncated = rows.Count > SearchLimit;
-        return (truncated ? rows[..SearchLimit] : rows, truncated);
+        var truncated = rows.Count > limit;
+        return (truncated ? rows[..limit] : rows, truncated);
     }
 
     public Task<List<int>> CreateAsync(McoFeeCreateRequest r, string userCode) => InTransaction((conn, tx) => CreateAsync(conn, tx, r, userCode));

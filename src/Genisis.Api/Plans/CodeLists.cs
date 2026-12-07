@@ -93,17 +93,18 @@ public class SpecialNoteService(DbConnections db)
 {
     public const int SearchLimit = 500;
 
-    public async Task<(List<SpecialNoteRow> Rows, bool Truncated)> SearchAsync(string? plan, string? group)
+    public async Task<(List<SpecialNoteRow> Rows, bool Truncated)> SearchAsync(string? plan, string? group, int? max = null)
     {
+        var limit = ListSize.Resolve(max);
         await using var conn = db.MainDb();
         var rows = await conn.ProcQueryAsync<SpecialNoteRow>("genisis.SpecialNote_Search", new
         {
-            top = SearchLimit + 1,
+            top = limit + 1,
             plan = string.IsNullOrWhiteSpace(plan) ? null : plan.Trim().ToUpperInvariant(),
             group = string.IsNullOrWhiteSpace(group) ? null : SqlText.EscapeLike(group.Trim().ToUpperInvariant()),
         });
-        var truncated = rows.Count > SearchLimit;
-        return (truncated ? rows[..SearchLimit] : rows, truncated);
+        var truncated = rows.Count > limit;
+        return (truncated ? rows[..limit] : rows, truncated);
     }
 
     public async Task SaveAsync(int index, string? note)

@@ -90,13 +90,14 @@ public class AnnualLimitService(DbConnections db)
         };
     }
 
-    public async Task<(List<AnnualLimitRow> Rows, bool Truncated)> SearchAsync(string? plan, string? health, string? insured, string? payor, string? group)
+    public async Task<(List<AnnualLimitRow> Rows, bool Truncated)> SearchAsync(string? plan, string? health, string? insured, string? payor, string? group, int? max = null)
     {
+        var limit = ListSize.Resolve(max);
         await using var conn = db.MainDb();
         var rows = await conn.ProcQueryAsync<AnnualLimitRow>("genisis.AnnualLimit_Search",
-            new { top = SearchLimit + 1, plan = U(plan), health = U(health), insured = U(insured), payor = U(payor), group = U(group) is { } g ? SqlText.EscapeLike(g) : null });
-        var truncated = rows.Count > SearchLimit;
-        return (truncated ? rows[..SearchLimit] : rows, truncated);
+            new { top = limit + 1, plan = U(plan), health = U(health), insured = U(insured), payor = U(payor), group = U(group) is { } g ? SqlText.EscapeLike(g) : null });
+        var truncated = rows.Count > limit;
+        return (truncated ? rows[..limit] : rows, truncated);
     }
 
     /// <summary>Desktop DeleteAnnual: refused while any member is on the row's plan code.</summary>

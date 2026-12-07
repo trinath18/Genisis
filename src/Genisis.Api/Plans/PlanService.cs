@@ -117,22 +117,23 @@ public class PlanService(DbConnections db)
         return letter + next.ToString("000");
     }
 
-    public async Task<(List<PlanRow> Rows, bool Truncated)> SearchAsync(PlanSearch s)
+    public async Task<(List<PlanRow> Rows, bool Truncated)> SearchAsync(PlanSearch s, int? max = null)
     {
+        var limit = ListSize.Resolve(max);
         static string? V(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim().ToUpperInvariant();
         static string? Like(string? v) => V(v) is { } x ? SqlText.EscapeLike(x) : null;
         await using var conn = db.MainDb();
         var rows = await conn.ProcQueryAsync<PlanRow>("genisis.Plan_Search",
             new
             {
-                top = SearchLimit + 1,
+                top = limit + 1,
                 health = V(s.HealthCode), payor = V(s.PayorCode), group = Like(s.GroupCompany), plan = Like(s.PlanCode),
                 productCategory = V(s.ProductCategory), topUp = V(s.TopUpStatus), coPayment = V(s.CoPayment), sof = V(s.Sof),
                 gracePeriod = V(s.SpecialGracePeriod), meal = V(s.Meal), nursing = V(s.Nursing), tax = V(s.Tax), mri = V(s.Mri),
                 disIndicator = V(s.DisIndicator),
             });
-        var truncated = rows.Count > SearchLimit;
-        return (truncated ? rows[..SearchLimit] : rows, truncated);
+        var truncated = rows.Count > limit;
+        return (truncated ? rows[..limit] : rows, truncated);
     }
 
     /// <summary>Deletes one plan row; refused while any member is on that plan code.</summary>

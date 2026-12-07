@@ -42,10 +42,10 @@ public class CodeListController(CodeListService lists) : ControllerBase
 public class SpecialNoteController(SpecialNoteService notes) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Search(string? planCode, string? groupCompany)
+    public async Task<IActionResult> Search(string? planCode, string? groupCompany, int? max)
     {
-        var (rows, truncated) = await notes.SearchAsync(planCode, groupCompany);
-        return Ok(new { rows, truncated, limit = SpecialNoteService.SearchLimit });
+        var (rows, truncated) = await notes.SearchAsync(planCode, groupCompany, max);
+        return Ok(new { rows, truncated, limit = ListSize.Resolve(max) });
     }
 
     [HttpPut("{index:int}")]

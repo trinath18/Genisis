@@ -36,6 +36,7 @@ public static class MaintenanceScreensServiceCollectionExtensions
         services.AddScoped<MemberDatesService>();
         services.AddSingleton<ISuspensionRepository, SuspensionRepository>();
         services.AddScoped<SuspensionService>();
+        services.AddScoped<BillTemplates.BillTemplateService>();
         return services;
     }
 }

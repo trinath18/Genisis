@@ -20,6 +20,12 @@ public static class InvoiceServiceCollectionExtensions
         services.AddScoped<MemberAccountingService>();
         services.AddSingleton<IInvoiceTrackingRepository, InvoiceTrackingRepository>();
         services.AddScoped<InvoiceTrackingService>();
+        services.AddSingleton<Genisis.Api.Invoice.BillCapture.IBillTemplateRepository, Genisis.Api.Invoice.BillCapture.BillTemplateRepository>();
+        services.AddSingleton<Genisis.Api.Invoice.BillCapture.IBillCaptureRepository, Genisis.Api.Invoice.BillCapture.BillCaptureRepository>();
+        services.AddSingleton<Genisis.Api.Invoice.BillCapture.IBillReadingSignal, Genisis.Api.Invoice.BillCapture.BillReadingSignal>();
+        services.AddSingleton<Genisis.Api.Invoice.BillCapture.IBillOcr, Genisis.Api.Invoice.BillCapture.PaddleBillOcr>();
+        services.AddScoped<Genisis.Api.Invoice.BillCapture.BillCaptureService>();
+        services.AddHostedService<Genisis.Api.Invoice.BillCapture.BillReadingWorker>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

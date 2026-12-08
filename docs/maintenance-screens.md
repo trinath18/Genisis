@@ -77,3 +77,44 @@ Assumptions for the business to confirm: the categories are free text (no list o
 Choosing a panel code lists its hospitals, all ticked; unticking one and **Update** takes it out. **Add** lists the hospitals that are not in the panel; ticking and **Update** puts them in (the user and day are stamped; a hospital already in the panel is stamped again, as the desktop did). Both ask "Do you want to update the record?", change the panel in one transaction (an unknown hospital or panel code refuses the whole update) and say "Record updated !". Differences: one hospital at a time with typed parameters instead of DELETE statements built from the list rows; a hospital cannot be added and removed in one update. The other form, `frmPanelHospMaintenance`, is not migrated (see the redundancy report); ask the business whether it is still used.
 
 - **Tests:** `PanelHospitalMaintenanceTests.cs` (validators, service, database: remove and put back, the stamps, the refusals, rollback), `panelHospitalMaintenanceRules.test.ts`, `e2e/maintenance-panel-hospitals.mjs` (the PUT is intercepted).
+
+## Maintenance > Entity Maintenance (legacy frmMaintenanceGeneral)
+
+`frmMaintenanceGeneral` ("Entity Maintenance", 12 tabs) is the form that maintains the payors (`dbo.PAY`) and the other reference tables. Its menu item
+`MaintenanceGeneral` was `Visible = 0` with no click handler, and the visible "Entity" item (`mnuAgent`) opens `frmMMA`, so the earlier mapping treated both
+items as the MMA screen and only its Hospital Info tab had been built. The web screen `/maintenance/entity` now has every tab (position 1, as the other
+Maintenance items):
+
+| Tab (desktop order) | Table | Key | Delete refused when used in |
+|---|---|---|---|
+| Access Fees | `PRV` | `PRVIndex` | (none: the desktop's `MBM.SRVCodeList` column does not exist) |
+| Hospital Info | `HOS` | see above (`780_maintenance_hospitals.sql`) | |
+| Payor Info | `PAY` | `PAYCode` | `MBM` (Member Table), `PRM` (Premium Table) |
+| Payor Branch | `BRN` | `PAYCode` + `BRNCode` (a city code) | `MBM` |
+| Service Provider | `SRV` | `SRVCode` | `PRV` (the desktop's `CAS.SRVCode` does not exist) |
+| Hospital Group | `HOSGrp` | `HOSGrpCode` | `HOS` |
+| Group Company | `CompanyGRP` (+ CISDB `GRPCompany` for status B / O) | `CoGRPCode` + `CoGRPPaycode` | Delete not offered |
+| Payor Group | `PAYGRP` | `PAYGRPCode` | `PAY` |
+| Clinic Info | `CLN` | `CLNCode` | (none, as the desktop) |
+| Agent Maintenance | `Agent` (code, remarks) | `AgentCode` | `MBMOthers.MBMAgentCode` |
+| Special Approval | maintenance `SpecApprove` | `SpecAppCode` | (none: the desktop's `CASOthers.CasInd` does not exist) |
+| Invoice Rec. Mode | maintenance `InvRecMode` | `RecModeCode` | worksheet `ClaimInvoice.CLMInvRecMode` |
+
+- **Kept from the desktop:** the mandatory fields and their messages in the desktop's order (`Please Enter Health Type`, `Please Enter Payor Code`, ...),
+  `Record Duplicated! Please Change The Corresponding Field`, `Do you want to save the record?`, `Record Saved...` / `Record Updated...`,
+  `Do you want to delete the record?`, `Record Deleted...`, the in-use messages, ChkStr (trimmed, upper case), the search rules (LIKE anywhere / from the
+  start / exact, per tab), Edit locking the key and the fields the desktop disabled, the generated codes (clinic: first letter of the initial + `CLNSeq`;
+  group company: first letter of the name + `CoGrpSeq`) and the branch name taken from the payor.
+- **Differences:** typed parameters and one transaction; sequence numbers taken under an update lock; the branch code is the whole 3-character city
+  code (the desktop kept 2 of them); Access Fees Edit changes the fee opened (the desktop changed the first fee with the same codes); Group Company needs a
+  payor (the table's key; the desktop's form never set it, so its save failed) and writes Pre/Post from its own box (the desktop wrote Conversion there);
+  the in-use checks on columns that do not exist are dropped (above); lists stop at 2,000 rows and say so.
+- **Code:** `sql/main/800_maintenance_entity_tables.sql` (`genisis.Entity{Tab}_Search / _Get / _Save / _Delete`, `genisis.EntityTables_Lookup`; synonyms
+  `Maint_CLNSeq`, `Cis_GRPCompany`), `Maintenance/EntityTables/EntityTableCatalog.cs` (the tabs: fields, messages, search, columns),
+  `EntityTables.cs` (service, repository), `Controllers/EntityTablesController.cs` (`/api/maintenance/entity/tables[/{tab}]`), UI
+  `features/maintenance/entity/pages/EntityTableTab.tsx` and `entityTableRules.ts` (the form is built from the API's description of the tab).
+- **Tests:** `EntityTablesTests.cs` (catalog, order of checks, ChkStr, add / change / refusals against a fake repository, the procedures in a
+  rolled-back session), `entityTableRules.test.ts`. Checked in the browser: every tab searches and opens a record; a Payor Group was added, changed,
+  refused as a duplicate and deleted, and a used group's delete was refused.
+- **Desktop:** `mdiMain.frm` now shows the item as "Entity Maintenance" with `MaintenanceGeneral_Click` (position 1) opening `frmMaintenanceGeneral`;
+  `BRNComboListing` no longer closes the shared HISDB connection (it broke every later screen after the Payor Branch tab was opened).

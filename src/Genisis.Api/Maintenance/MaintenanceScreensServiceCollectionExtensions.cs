@@ -30,6 +30,8 @@ public static class MaintenanceScreensServiceCollectionExtensions
         services.AddScoped<SurgicalScheduleService>();
         services.AddSingleton<IHospitalRepository, HospitalRepository>();
         services.AddScoped<HospitalService>();
+        services.AddSingleton<EntityTables.IEntityTableRepository, EntityTables.EntityTableRepository>();
+        services.AddScoped<EntityTables.EntityTableService>();
         services.AddSingleton<ICompanyInfoRepository, CompanyInfoRepository>();
         services.AddScoped<CompanyInfoService>();
         services.AddSingleton<IMemberDatesRepository, MemberDatesRepository>();

@@ -8616,14 +8616,24 @@ GO
 
 -- USRListing / cmdSearch_Click: the users, optionally those whose code contains @search.
 CREATE OR ALTER PROCEDURE genisis.Security_Users
-    @search nvarchar(4000) = NULL
+    @search nvarchar(4000) = NULL,
+    @lgCode nvarchar(4000) = NULL,
+    @name nvarchar(4000) = NULL,
+    @department nvarchar(4000) = NULL,
+    @serviceProvider nvarchar(4000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    -- cmdSearch_Click searches the user ID (USRCode contains); the web screen also searches on the other boxes the user filled in:
+    -- the LG ID and the name contain what was typed, the department and the service provider are the ones chosen.
     SELECT RTRIM(USRCode) AS Code, RTRIM(USRName) AS Name, RTRIM(USRLGCode) AS LgCode, RTRIM(GRPCode) AS Department,
         RTRIM(SRVCode) AS ServiceProvider, RTRIM(USRStatus) AS Status, RTRIM(AuthorisedStatus) AS AuthorisedStatus
     FROM genisis.Maint_USR
-    WHERE @search IS NULL OR USRCode LIKE N'%' + @search + N'%'
+    WHERE (@search IS NULL OR USRCode LIKE N'%' + @search + N'%')
+        AND (@lgCode IS NULL OR USRLGCode LIKE N'%' + @lgCode + N'%')
+        AND (@name IS NULL OR USRName LIKE N'%' + @name + N'%')
+        AND (@department IS NULL OR RTRIM(GRPCode) = @department)
+        AND (@serviceProvider IS NULL OR RTRIM(SRVCode) = @serviceProvider)
     ORDER BY USRCode;
 END
 GO

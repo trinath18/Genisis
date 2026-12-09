@@ -138,7 +138,10 @@ public class SecurityDatabaseTests
 
         var detail = (await users.GetAsync(session, TestUser))!;
         Assert.Equal([1, AccessMatrix.UserPermissionPosition], detail.Granted);
-        Assert.Contains(await users.ListAsync(session, "ZZTEST"), u => u.Code == TestUser);
+        Assert.Contains(await users.ListAsync(session, new UserSearch { Search = "ZZTEST" }), u => u.Code == TestUser);
+        Assert.Contains(await users.ListAsync(session, new UserSearch { Name = "est Us", Department = TestDepartment, ServiceProvider = "01" }), u => u.Code == TestUser);
+        Assert.DoesNotContain(await users.ListAsync(session, new UserSearch { Name = "Test User", ServiceProvider = "02" }), u => u.Code == TestUser);
+        Assert.Equal([TestUser], (await users.ListAsync(session, new UserSearch { Department = TestDepartment })).Select(u => u.Code));
 
         // Editing without a password keeps the current one.
         request.Password = null;
@@ -156,5 +159,25 @@ public class SecurityDatabaseTests
         Assert.True(await users.DeleteAsync(session, TestUser, "TEST"));
         Assert.False(await users.DeleteAsync(session, TestUser, "TEST"));
         Assert.Equal(1, await departments.DeleteAsync(session, TestDepartment));
+    }
+}
+
+/// <summary>The users list's search criteria.</summary>
+public class UserSearchTests
+{
+    [Fact]
+    public void Blank_criteria_are_not_used_and_the_others_are_trimmed()
+    {
+        var search = new UserSearch { Search = "  ", LgCode = null, Name = " Ali ", Department = "", ServiceProvider = " 01" }.Normalised();
+        Assert.Equal(new UserSearch { Name = "Ali", ServiceProvider = "01" }, search);
+    }
+
+    [Fact]
+    public void A_criterion_longer_than_its_column_is_refused()
+    {
+        var validator = new UserSearchValidator();
+        Assert.True(validator.Validate(new UserSearch { Search = "ABC", Name = "A name", Department = "IT", ServiceProvider = "01" }).IsValid);
+        Assert.Equal("User LG ID must be at most 10 characters.", validator.Validate(new UserSearch { LgCode = new string('X', 11) }).Errors[0].ErrorMessage);
+        Assert.False(validator.Validate(new UserSearch { Name = new string('X', 61) }).IsValid);
     }
 }

@@ -27,6 +27,50 @@ public static class UserCodes
     public static readonly IReadOnlySet<string> AuthorisedStatuses = new HashSet<string> { Authorised, NotAuthorised };
 }
 
+/// <summary>
+/// The users list's search: cmdSearch_Click searches the user ID; the web screen also searches on the other boxes filled in. Text is
+/// matched anywhere in the column, a department or service provider exactly; a blank criterion is not used.
+/// </summary>
+public record UserSearch
+{
+    /// <summary>Part of USRCode (the desktop's "Search For Staff Id").</summary>
+    public string? Search { get; set; }
+
+    /// <summary>Part of USRLGCode.</summary>
+    public string? LgCode { get; set; }
+
+    /// <summary>Part of USRName.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>GRPCode.</summary>
+    public string? Department { get; set; }
+
+    /// <summary>SRVCode.</summary>
+    public string? ServiceProvider { get; set; }
+
+    /// <summary>The criteria trimmed, a blank one as null.</summary>
+    public UserSearch Normalised() => new()
+    {
+        Search = Clean(Search), LgCode = Clean(LgCode), Name = Clean(Name), Department = Clean(Department), ServiceProvider = Clean(ServiceProvider),
+    };
+
+    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+}
+
+/// <summary>No criterion longer than its column.</summary>
+public sealed class UserSearchValidator : RequestValidator<UserSearch>
+{
+    /// <summary>Declares the rules.</summary>
+    public UserSearchValidator()
+    {
+        RuleFor(r => r.Search).Must(s => (s?.Trim().Length ?? 0) <= SecurityLimits.UserCode).WithMessage($"User ID must be at most {SecurityLimits.UserCode} characters.");
+        RuleFor(r => r.LgCode).Must(s => (s?.Trim().Length ?? 0) <= SecurityLimits.LgCode).WithMessage($"User LG ID must be at most {SecurityLimits.LgCode} characters.");
+        RuleFor(r => r.Name).Must(s => (s?.Trim().Length ?? 0) <= SecurityLimits.UserName).WithMessage($"Staff Name must be at most {SecurityLimits.UserName} characters.");
+        RuleFor(r => r.Department).Must(s => (s?.Trim().Length ?? 0) <= SecurityLimits.DepartmentCode).WithMessage("Unknown department.");
+        RuleFor(r => r.ServiceProvider).Must(s => (s?.Trim().Length ?? 0) <= SecurityLimits.ServiceProvider).WithMessage("Unknown service provider.");
+    }
+}
+
 /// <summary>One row of the users list.</summary>
 public record UserSummary
 {
@@ -171,8 +215,8 @@ public sealed record UserWrite(string Code, string Name, string? Password, strin
 /// <summary>Reads and writes USR.</summary>
 public interface ISecurityUserRepository
 {
-    /// <summary>The users, optionally those whose code contains <paramref name="search"/>.</summary>
-    Task<List<UserSummary>> ListAsync(IDbSession session, string? search);
+    /// <summary>The users that match the criteria given (all of them when none is).</summary>
+    Task<List<UserSummary>> ListAsync(IDbSession session, UserSearch search);
 
     /// <summary>One user, or null.</summary>
     Task<UserDetail?> GetAsync(IDbSession session, string code);
@@ -197,8 +241,11 @@ public interface ISecurityUserRepository
 public sealed class SecurityUserRepository : ISecurityUserRepository
 {
     /// <inheritdoc />
-    public Task<List<UserSummary>> ListAsync(IDbSession session, string? search) =>
-        session.Connection.ProcQueryAsync<UserSummary>("genisis.Security_Users", new { search }, session.Transaction);
+    public Task<List<UserSummary>> ListAsync(IDbSession session, UserSearch search) =>
+        session.Connection.ProcQueryAsync<UserSummary>("genisis.Security_Users", new
+        {
+            search = search.Search, lgCode = search.LgCode, name = search.Name, department = search.Department, serviceProvider = search.ServiceProvider,
+        }, session.Transaction);
 
     /// <inheritdoc />
     public Task<UserDetail?> GetAsync(IDbSession session, string code) =>
@@ -246,11 +293,11 @@ public sealed class SecurityUserRepository : ISecurityUserRepository
 /// </summary>
 public class SecurityUserService(IDbSessions sessions, ISecurityUserRepository repository, ILogger<SecurityUserService> log)
 {
-    /// <summary>USRListing / cmdSearch_Click.</summary>
-    public async Task<List<UserSummary>> ListAsync(string? search)
+    /// <summary>USRListing / cmdSearch_Click, on every criterion given.</summary>
+    public async Task<List<UserSummary>> ListAsync(UserSearch search)
     {
         await using var session = await sessions.OpenAsync();
-        return await repository.ListAsync(session, string.IsNullOrWhiteSpace(search) ? null : search.Trim());
+        return await repository.ListAsync(session, search.Normalised());
     }
 
     /// <summary>lstUsersList_Click, without the password.</summary>

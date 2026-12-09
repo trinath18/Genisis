@@ -13,9 +13,9 @@ namespace Genisis.Api.Controllers;
 [RequireAccess(AccessRight.SecurityUsers)]
 public class SecurityUsersController(SecurityUserService service) : ApiControllerBase
 {
-    /// <summary>USRListing / cmdSearch_Click (code contains <paramref name="search"/>).</summary>
+    /// <summary>USRListing / cmdSearch_Click: the users matching the criteria given (the user ID, LG ID and name contain what was typed).</summary>
     [HttpGet]
-    public async Task<ActionResult<List<UserSummary>>> List([FromQuery] string? search) => Ok(await service.ListAsync(search));
+    public async Task<ActionResult<List<UserSummary>>> List([FromQuery] UserSearch criteria) => Ok(await service.ListAsync(criteria));
 
     /// <summary>Departments, service providers and the access matrix.</summary>
     [HttpGet("lookups")]

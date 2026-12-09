@@ -31,6 +31,36 @@ public class InvoiceRulesTests
     }
 
     [Fact]
+    public void Hospital_supplies_and_services_is_the_sum_of_its_twelve_detail_amounts_when_one_is_not_zero()
+    {
+        var detail = new InvoiceBreakdown { Supplies = [213m, 12m, 2112m, 12m, 21m, 12m, 11m, 1221m, 2m, 12m, 1212m, 32m] };
+        Assert.Equal(4872m, InvoiceRules.Complete(new InvoiceAmounts { Services = 500 }, detail).Services);
+        Assert.Equal(40m, InvoiceRules.Complete(new InvoiceAmounts { Services = 500 }, new InvoiceBreakdown { Supplies = [null, 0m, 40m] }).Services);
+    }
+
+    [Fact]
+    public void A_supplies_detail_of_zeros_leaves_the_typed_hospital_supplies_and_services()
+    {
+        Assert.Equal(500m, InvoiceRules.Complete(new InvoiceAmounts { Services = 500 }, new InvoiceBreakdown { Supplies = [0m, 0m, null] }).Services);
+        Assert.Equal(500m, InvoiceRules.Complete(new InvoiceAmounts { Services = 500 }, new InvoiceBreakdown()).Services);
+    }
+
+    [Fact]
+    public void The_calculation_returns_the_supplies_total_and_counts_it_once_in_the_invoice_amount()
+    {
+        var typed = InvoiceFields.SuppliesColumns.ToDictionary((c) => c, (c) => (decimal?)10m);
+        typed["CLMServices"] = 999m;
+        typed["CLMTheatre"] = 5m;
+        var done = InvoiceCalculator.Calculate(typed, "M", 0m, false);
+        Assert.Equal(120m, done.Amounts["CLMServices"]);
+        Assert.Equal(125m, done.InvoiceAmount);
+        var services = InvoiceFields.Form.Single((f) => f.Key == "CLMServices");
+        Assert.Equal(InvoiceFields.SuppliesColumns, services.SumOf);
+        Assert.True(services.SumOfNonZero);
+        Assert.All(InvoiceFields.SuppliesColumns, (c) => Assert.Equal(services.Section, InvoiceFields.Form.Single((f) => f.Key == c).Section));
+    }
+
+    [Fact]
     public void The_totals_with_tax_and_the_accident_and_tax_lines_are_added_from_their_parts()
     {
         var done = InvoiceRules.Complete(

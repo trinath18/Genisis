@@ -28,7 +28,8 @@ public enum InvoiceFieldKind
 /// <param name="Computed">Whether the server works the amount out whatever is sent (totals with tax, accident and tax lines).</param>
 /// <param name="Frame">The surgical (<c>S</c>) or non-surgical (<c>N</c>) frame; the form enables the one that matches the case's modality.</param>
 /// <param name="Tax">The tax era the field belongs to: <c>new</c> (plans 2 to 5) or <c>old</c>; the form enables one set.</param>
-public record InvoiceField(string Key, string Label, string Section, InvoiceFieldKind Kind = InvoiceFieldKind.Money, string[]? SumOf = null, bool Computed = false, string? Frame = null, string? Tax = null);
+/// <param name="SumOfNonZero">The sum is worked out only when a part is not zero (hospital supplies and services: its detail is saved as zeros when none was entered, and the total typed stands).</param>
+public record InvoiceField(string Key, string Label, string Section, InvoiceFieldKind Kind = InvoiceFieldKind.Money, string[]? SumOf = null, bool Computed = false, string? Frame = null, string? Tax = null, bool SumOfNonZero = false);
 
 /// <summary>
 /// The columns and fields of the Invoice Processing form. The columns are the parameters of the legacy procedures <c>Insert_ClaimInvActual2010</c>, <c>Insert_ClaimInvoiceActOthers_New_2019</c> (the 2019 version, which the desktop whose data this is writes; the source snapshot calls the 41-parameter one without stents, balloons and implants) and
@@ -37,7 +38,7 @@ public record InvoiceField(string Key, string Label, string Section, InvoiceFiel
 public static class InvoiceFields
 {
     private const string Room = "Room & Board", Icu = "ICU", Hospital = "Hospital charges", Pre = "Pre-hospital", Surgery = "Surgical and anaesthetist", Physician = "Non-surgical (physician)",
-        Post = "Post-hospital and accident", Other = "Other charges", Member = "Paid by the member", Supplies = "Hospital supplies detail", NotCovered = "Not covered";
+        Post = "Post-hospital and accident", Other = "Other charges", Member = "Paid by the member", NotCovered = "Not covered";
 
     /// <summary>The columns of <c>ClaimInvoiceActual</c> (and of <c>ClaimInvoiceActualGST</c>) the form writes, without the invoice key.</summary>
     public static readonly string[] ActualColumns =
@@ -55,6 +56,13 @@ public static class InvoiceFields
         "CLMINHospHyVisitDay", "CLMKidneyMnth", "CLMLodger", "CLMLodgerday", "CLMCashDay", "CLMCash", "CLMSurgicalWard", "CLMAnaeFees", "CLMAnaeConsultation", "CLMAnaeWard", "CLMInHosFees",
         "CLMInHosWard", "CLMProceduresFee", "CLMMedRptMBM", "CLMTelChargesMBM", "CLMGuaAllowMBM", "CLMAdminRegMBM", "CLMOthersMBM", "CLMPharmacyHSS", "CLMMedSuppliesHSS", "CLMNursingCareHSS",
         "CLMNursingSvrHSS", "CLMLabHSS", "CLMRadiologiHSS", "CLMOTSuppHSS", "CLMEquipHSS", "CLMMiscHSS", "CLMStentsHSS", "CLMBalloonHSS", "CLMImplantsHSS",
+    ];
+
+    /// <summary>The hospital supplies and services detail (<c>frmHSSDetails</c>) in the order the form shows it; <c>CLMServices</c> is their sum.</summary>
+    public static readonly string[] SuppliesColumns =
+    [
+        "CLMPharmacyHSS", "CLMMedSuppliesHSS", "CLMNursingCareHSS", "CLMNursingSvrHSS", "CLMLabHSS", "CLMRadiologiHSS", "CLMOTSuppHSS", "CLMEquipHSS", "CLMMiscHSS", "CLMStentsHSS", "CLMBalloonHSS",
+        "CLMImplantsHSS",
     ];
 
     /// <summary>The columns of <c>ClaimInvoiceNotCover</c> the form writes, without the invoice key.</summary>
@@ -79,7 +87,12 @@ public static class InvoiceFields
         new("CLMNewRBTax", "Tax", Room, Tax: "new"), new("CLMRBTax", "Tax", Room, Tax: "old"), new("CLMTotalBoardAmt", "Room & Board with tax", Room, Computed: true),
         new("CLMICUDay", "Days", Icu, InvoiceFieldKind.Number), new("CLMICU", "Rate per day", Icu), new("CLMICUAmt", "ICU", Icu),
         new("CLMNewICUTax", "Tax", Icu, Tax: "new"), new("CLMICUTax", "Tax", Icu, Tax: "old"), new("CLMTotalICUAmt", "ICU with tax", Icu, Computed: true),
-        new("CLMServices", "Hospital supplies and services", Hospital), new("CLMTheatre", "Operating theatre", Hospital), new("CLMMRI", "MRI", Hospital), new("CLMPreHosp", "Pre-hospital", Hospital),
+        new("CLMServices", "Hospital supplies and services", Hospital, SumOf: SuppliesColumns, SumOfNonZero: true),
+        new("CLMPharmacyHSS", "Supplies: pharmacy", Hospital), new("CLMMedSuppliesHSS", "Supplies: medical supplies", Hospital), new("CLMNursingCareHSS", "Supplies: nursing care", Hospital),
+        new("CLMNursingSvrHSS", "Supplies: nursing services", Hospital), new("CLMLabHSS", "Supplies: laboratory", Hospital), new("CLMRadiologiHSS", "Supplies: radiology", Hospital),
+        new("CLMOTSuppHSS", "Supplies: operating theatre supplies", Hospital), new("CLMEquipHSS", "Supplies: equipment", Hospital), new("CLMMiscHSS", "Supplies: miscellaneous", Hospital),
+        new("CLMStentsHSS", "Supplies: stents", Hospital), new("CLMBalloonHSS", "Supplies: balloons", Hospital), new("CLMImplantsHSS", "Supplies: implants", Hospital),
+        new("CLMTheatre", "Operating theatre", Hospital), new("CLMMRI", "MRI", Hospital), new("CLMPreHosp", "Pre-hospital", Hospital),
         new("CLMPreXRay", "Diagnosis: X-ray", Pre), new("CLMPreLab", "Diagnosis: laboratory", Pre), new("CLMPreoTHERS", "Diagnosis: others", Pre),
         new("CLMPreHSAmt", "Pre-hospital diagnosis", Pre, SumOf: ["CLMPreXRay", "CLMPreLab", "CLMPreoTHERS"]),
         new("CLMMXRay", "Medical: X-ray", Pre), new("CLMMLab", "Medical: laboratory", Pre), new("CLMMPreOthers", "Medical: others", Pre),
@@ -105,10 +118,6 @@ public static class InvoiceFields
         new("CLMOthersNotCOPay", "Others, no co-payment", Other), new("CLMOthersDescNoCOPay", "Others, no co-payment: description", Other, InvoiceFieldKind.Text),
         new("CLMMedRptMBM", "Medical report", Member, InvoiceFieldKind.Flag), new("CLMTelChargesMBM", "Telephone", Member, InvoiceFieldKind.Flag),
         new("CLMGuaAllowMBM", "Guardian allowance", Member, InvoiceFieldKind.Flag), new("CLMAdminRegMBM", "Admin", Member, InvoiceFieldKind.Flag), new("CLMOthersMBM", "Others", Member, InvoiceFieldKind.Flag),
-        new("CLMPharmacyHSS", "Pharmacy", Supplies), new("CLMMedSuppliesHSS", "Medical supplies", Supplies), new("CLMNursingCareHSS", "Nursing care", Supplies),
-        new("CLMNursingSvrHSS", "Nursing services", Supplies), new("CLMLabHSS", "Laboratory", Supplies), new("CLMRadiologiHSS", "Radiology", Supplies),
-        new("CLMOTSuppHSS", "Operating theatre supplies", Supplies), new("CLMEquipHSS", "Equipment", Supplies), new("CLMMiscHSS", "Miscellaneous", Supplies),
-        new("CLMStentsHSS", "Stents", Supplies), new("CLMBalloonHSS", "Balloons", Supplies), new("CLMImplantsHSS", "Implants", Supplies),
         new("PreH60", "Pre-hospital over 60 days", NotCovered), new("PreGP", "Pre-hospital general practitioner", NotCovered), new("PreMedic", "Pre-hospital medication", NotCovered),
         new("PreMR", "Pre-hospital medical report", NotCovered), new("PreSpec", "Pre-hospital specialist", NotCovered), new("PostHosp", "Post-hospital", NotCovered),
         new("PostNotSame", "Post-hospital, not the same condition", NotCovered), new("Others", "Others", NotCovered),

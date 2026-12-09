@@ -31,6 +31,7 @@ public static class InvoiceCalculator
         SurgicalFee = N(c, "CLMSurgicalFee"), SurgicalPhysician = N(c, "CLMSurgPhy"), SurgicalPost = N(c, "CLMSurgPost"), SurgicalWard = N(c, "CLMSurgicalWard"),
         AnaesthetistFees = N(c, "CLMAnaeFees"), AnaesthetistConsultation = N(c, "CLMAnaeConsultation"), AnaesthetistWard = N(c, "CLMAnaeWard"),
         PhysicianFees = N(c, "CLMInHosFees"), PhysicianWard = N(c, "CLMInHosWard"), ProceduresFee = N(c, "CLMProceduresFee"),
+        Supplies = [.. InvoiceFields.SuppliesColumns.Select((k) => N(c, k))],
     };
 
     /// <summary>
@@ -46,7 +47,7 @@ public static class InvoiceCalculator
         var done = InvoiceRules.Complete(ToAmounts(typed), ToBreakdown(typed));
         var amounts = new Dictionary<string, decimal?>(typed)
         {
-            ["CLMPreHSAmt"] = done.PreHospitalDiagnosis, ["CLMMPreHosAmt"] = done.MedicalPreHospital, ["CLMSurgicalAmt"] = done.Surgical, ["CLMAna"] = done.Anaesthetist, ["CLMPhysician"] = done.Physician,
+            ["CLMServices"] = done.Services, ["CLMPreHSAmt"] = done.PreHospitalDiagnosis, ["CLMMPreHosAmt"] = done.MedicalPreHospital, ["CLMSurgicalAmt"] = done.Surgical, ["CLMAna"] = done.Anaesthetist, ["CLMPhysician"] = done.Physician,
             ["CLMAccPostAmt"] = done.Accident, ["CLMTax"] = done.Tax, ["CLMTotalBoardAmt"] = done.TotalBoard, ["CLMTotalICUAmt"] = done.TotalIcu, ["CLMTotalGAllowAmt"] = done.TotalGuardian,
             ["CLMCHospSum"] = hospitalSums ? done.PreHospitalDiagnosis + done.PreHospital + done.Surgical + done.Anaesthetist : 0m,
             ["CLMMHospSum"] = hospitalSums ? done.MedicalPreHospital + done.NonSurgicalPreHospital + done.Physician + done.PostHospital : 0m,

@@ -177,6 +177,12 @@ public record InvoiceBreakdown
 
     /// <summary>Procedures fee (<c>CLMProceduresFee</c>).</summary>
     public decimal? ProceduresFee { get; set; }
+
+    /// <summary>
+    /// The hospital supplies and services detail (<c>frmHSSDetails</c>: <c>CLMPharmacyHSS</c> … <c>CLMImplantsHSS</c>), in the order of <see cref="InvoiceFields.SuppliesColumns"/>; empty when
+    /// the invoice has none.
+    /// </summary>
+    public decimal?[] Supplies { get; set; } = [];
 }
 
 /// <summary>
@@ -188,12 +194,16 @@ public static class InvoiceRules
     /// <summary>
     /// The amounts with every sum worked out from the breakdown. Where the invoice has no breakdown for a sum (every part missing) the amount given stands: the form lets the total be typed.
     /// Over the saved invoices that have a breakdown the sums equal the saved amounts in all but 7 of 8,600.
+    /// Hospital supplies and services is the sum of its detail (the desktop's HSS Details window writes the sum into A3 when it is closed) only when a detail amount is not zero: the detail is saved as
+    /// zeros when none was entered, and the total typed then stands. The saved invoices with a detail have the sum of all twelve (13,062 of 13,243 locally; nine of them, without stents, balloons and
+    /// implants, match only 10,899).
     /// </summary>
     public static InvoiceAmounts Complete(InvoiceAmounts typed, InvoiceBreakdown parts)
     {
         static decimal? Sum(params decimal?[] items) => items.All((i) => i is null) ? null : items.Sum((i) => i ?? 0m);
         return typed with
         {
+            Services = SuppliesTotal(parts.Supplies) ?? typed.Services,
             PreHospitalDiagnosis = Sum(parts.PreXRay, parts.PreLab, parts.PreOthers) ?? typed.PreHospitalDiagnosis,
             MedicalPreHospital = Sum(parts.MedicalXRay, parts.MedicalLab, parts.MedicalOthers) ?? typed.MedicalPreHospital,
             Surgical = Sum(parts.SurgicalFee, parts.SurgicalPhysician, parts.SurgicalPost, parts.SurgicalWard) ?? typed.Surgical,
@@ -205,6 +215,13 @@ public static class InvoiceRules
             TotalIcu = typed.Icu + typed.NewIcuTax,
             TotalGuardian = typed.Guardian + typed.NewLodgerTax,
         };
+    }
+
+    /// <summary>The hospital supplies and services detail added up, or null when no detail amount is other than zero (the total is then the one typed).</summary>
+    public static decimal? SuppliesTotal(IEnumerable<decimal?> supplies)
+    {
+        var list = supplies.ToList();
+        return list.Any((s) => (s ?? 0m) != 0m) ? list.Sum((s) => s ?? 0m) : null;
     }
 
     /// <summary>

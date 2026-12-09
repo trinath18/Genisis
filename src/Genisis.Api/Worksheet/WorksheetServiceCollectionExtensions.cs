@@ -39,6 +39,8 @@ public static class WorksheetServiceCollectionExtensions
 
         services.AddSingleton<IAdjustmentRepository, AdjustmentRepository>();
         services.AddScoped<WorksheetAdjustmentService>();
+        services.AddSingleton<IAdjustmentWorksheetRepository, AdjustmentWorksheetRepository>();
+        services.AddScoped<AdjustmentWorksheetService>();
         services.AddSingleton<IDocumentsRepository, DocumentsRepository>();
         services.AddScoped<WorksheetDocumentsService>();
         services.AddScoped<FinalLgService>();

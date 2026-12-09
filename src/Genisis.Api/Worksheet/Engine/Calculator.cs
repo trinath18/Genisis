@@ -12,7 +12,8 @@ namespace Genisis.Api.Worksheet.Engine;
 /// <param name="IcuDays">The ICU days the limits were worked out with.</param>
 /// <param name="PlanHasRows">Whether the plan has benefit rows at all.</param>
 /// <param name="ConventionSlots">The rows whose limit comes from a payor's convention inferred from saved worksheets, not from the plan.</param>
-public record WorksheetCalculation(WorksheetEvaluation Grid, WorksheetFinal Final, IReadOnlyDictionary<int, string> Limits, decimal PreviousBalance, decimal CoPayment, decimal RoomDays, decimal IcuDays, bool PlanHasRows, IReadOnlyList<int>? ConventionSlots = null);
+/// <param name="Terms">The plan's co-payment terms, to work the co-payment out again when a limit is typed.</param>
+public record WorksheetCalculation(WorksheetEvaluation Grid, WorksheetFinal Final, IReadOnlyDictionary<int, string> Limits, decimal PreviousBalance, decimal CoPayment, decimal RoomDays, decimal IcuDays, bool PlanHasRows, IReadOnlyList<int>? ConventionSlots = null, PlanTerms? Terms = null);
 
 /// <summary>Works a worksheet out from its invoices and the patient's plan.</summary>
 public interface IWorksheetCalculator
@@ -56,6 +57,6 @@ public class WorksheetCalculator(IDbSessions sessions, IWorksheetEngineRepositor
         var grid = WorksheetRules.Evaluate(amounts, limits.ToDictionary(l => l.Key, l => (string?)l.Value));
         var coPayment = CoPaymentRules.CoPayment(grid, planTerms);
         var previous = BalanceLimitRules.PreviousBalance(limit.Balance, approvedByTheCase);
-        return new WorksheetCalculation(grid, WorksheetRules.Final(grid, coPayment, previous), limits, previous, coPayment, room, icu, rows.Count > 0, PlanLimitRules.ConventionSlots(rows, withAmount, planTerms?.PayorCode, planTerms?.HospitalCode));
+        return new WorksheetCalculation(grid, WorksheetRules.Final(grid, coPayment, previous), limits, previous, coPayment, room, icu, rows.Count > 0, PlanLimitRules.ConventionSlots(rows, withAmount, planTerms?.PayorCode, planTerms?.HospitalCode), planTerms);
     }
 }

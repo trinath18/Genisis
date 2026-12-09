@@ -129,10 +129,10 @@ public static class CalculationRules
     public static List<string> Notes(IReadOnlyList<CalculationLine> lines, bool planHasRows, IReadOnlyCollection<int>? conventionSlots = null)
     {
         var notes = new List<string>();
-        if (!planHasRows) notes.Add("The plan has no benefit rows in the database, so no limits could be taken from it; every row is shown as not covered.");
+        if (!planHasRows) notes.Add("The plan has no benefit rows in the database, so no limits could be taken from it; every row is shown as not covered until a limit is typed into its Limit cell.");
         var missing = lines.Where(l => l.Actual != 0 && string.IsNullOrWhiteSpace(l.Limit)).Select(l => l.Benefit).ToList();
         if (planHasRows && missing.Count > 0)
-            notes.Add($"The plan gives no limit for: {string.Join(", ", missing)}. They are shown as not covered; the desktop may allow them, so check them before relying on the totals.");
+            notes.Add($"The plan gives no limit for: {string.Join(", ", missing)}. They are shown as not covered until a limit is typed into their Limit cell; check them before relying on the totals.");
         var convention = lines.Where((l) => conventionSlots?.Contains(l.Slot) == true).Select((l) => l.Benefit).ToList();
         if (convention.Count > 0)
             notes.Add($"The limit of {string.Join(", ", convention)} is not from the plan: it follows the payor's usual treatment as the saved worksheets show it (inferred, not read from the desktop's code). Check it before relying on the totals.");

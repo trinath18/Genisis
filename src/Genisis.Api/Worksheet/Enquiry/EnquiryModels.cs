@@ -395,6 +395,9 @@ public record EnquiryBenefit
     /// <summary>Limit.</summary>
     public decimal? Limit { get; set; }
 
+    /// <summary>The limit as saved with the version in <c>ClaimLimit</c>: an amount, <c>FULL</c>, a percentage or a dash; <c>null</c> when nothing was saved.</summary>
+    public string? LimitText { get; set; }
+
     /// <summary>Actual amount.</summary>
     public decimal? Actual { get; set; }
 

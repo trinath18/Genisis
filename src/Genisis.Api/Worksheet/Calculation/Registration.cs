@@ -173,6 +173,25 @@ public sealed class RegistrationForm
 
     /// <summary>Why the worksheet cannot be saved yet (a kind the save does not do), or <c>null</c>.</summary>
     public string? Blocked { get; set; }
+
+    /// <summary>Limits can be typed into the grid: the case's claimability allows it (<c>FGrid_Click</c>).</summary>
+    public bool LimitsEditable { get; set; }
+}
+
+/// <summary>The worksheet worked out again with the limits the user typed.</summary>
+public sealed class RegistrationCalculation
+{
+    /// <summary>The 29 rows.</summary>
+    public List<CalculationLine> Lines { get; set; } = [];
+
+    /// <summary>The summary rows; <c>null</c> when the member has no plan to work it out from.</summary>
+    public CalculationSummary? Summary { get; set; }
+
+    /// <summary>The payable to the member of the worksheet (negative: the member owes).</summary>
+    public decimal DueToMember { get; set; }
+
+    /// <summary>Where the calculation cannot be trusted, in words for the user.</summary>
+    public List<string> Notes { get; set; } = [];
 }
 
 /// <summary>What the user sends with the save button.</summary>
@@ -186,6 +205,9 @@ public sealed class RegistrationRequest
 
     /// <summary>The user answered yes to "Are you sure?".</summary>
     public bool Confirmed { get; set; }
+
+    /// <summary>The limits the user typed into the grid; the worksheet is worked out again with them before it is saved.</summary>
+    public List<LimitEdit> Limits { get; set; } = [];
 }
 
 /// <summary>What the save did.</summary>
@@ -396,7 +418,12 @@ public static class RegistrationBuilder
 public class RegistrationRequestValidator : AbstractValidator<RegistrationRequest>
 {
     /// <summary>Sets up the rules.</summary>
-    public RegistrationRequestValidator() => RuleFor(r => r.Payment).NotNull().SetValidator(new UpdatePaymentRequestValidator());
+    public RegistrationRequestValidator()
+    {
+        RuleFor(r => r.Payment).NotNull().SetValidator(new UpdatePaymentRequestValidator());
+        RuleFor(r => r.Limits).NotNull().Must((l) => l.Count <= 29).WithMessage("At most 29 limits can be sent.");
+        RuleForEach(r => r.Limits).SetValidator(new LimitEditValidator());
+    }
 }
 
 /// <summary>
@@ -436,22 +463,50 @@ public class RegistrationService(
             Statuses = [.. RegistrationRules.Statuses],
             Banks = await adjustment.BanksAsync(session), States = await adjustment.StatesAsync(session), PaymentModes = [.. AdjustmentRules.PaymentModes],
             Blocked = RegistrationRules.Blocked(loaded.Header),
+            LimitsEditable = LimitEditRules.Editable(loaded.Header.Claimability),
         };
         if (loaded.Calculation is not { } calc) return form;
 
-        var captions = (await calculation.CaptionsAsync(session)).ToDictionary((c) => c.Slot);
+        var shown = await ShowAsync(session, calc);
         form.RoomDays = calc.RoomDays;
         form.IcuDays = calc.IcuDays;
-        form.Lines = CalculationRules.Lines(calc.Grid, captions, new Dictionary<int, string?>());
-        form.Summary = new CalculationSummary(calc.Final.SumApproved, calc.Final.CoPayment, calc.Final.LimitExceeded, calc.Final.TotalApproved, calc.PreviousBalance);
-        form.DueToMember = calc.Grid.Totals.ToMember;
-        form.Notes = CalculationRules.Notes(form.Lines, calc.PlanHasRows, calc.ConventionSlots);
+        form.Lines = shown.Lines;
+        form.Summary = shown.Summary;
+        form.DueToMember = shown.DueToMember;
+        form.Notes = shown.Notes;
         if (form.Blocked is null && loaded.Invoices.Count > 0 && RegistrationRules.Status(loaded.Header.Claimability) is { } status)
         {
             var rows = RegistrationBuilder.Build(new RegistrationBuildInput(loaded.Header, loaded.Invoices, calc, loaded.Benefits, loaded.Stay, status, form.Defaults, loaded.Version, "", time.GetLocalNow().DateTime));
             if (await writer.CheckMemberBalanceAsync(session, rows) is { Unsupported: true } balance) form.Blocked = $"This worksheet cannot be registered here yet: {balance.Reason}.";
         }
         return form;
+    }
+
+    private async Task<RegistrationCalculation> ShowAsync(IDbSession session, WorksheetCalculation calc)
+    {
+        var captions = (await calculation.CaptionsAsync(session)).ToDictionary((c) => c.Slot);
+        var lines = CalculationRules.Lines(calc.Grid, captions, new Dictionary<int, string?>());
+        return new RegistrationCalculation
+        {
+            Lines = lines,
+            Summary = new CalculationSummary(calc.Final.SumApproved, calc.Final.CoPayment, calc.Final.LimitExceeded, calc.Final.TotalApproved, calc.PreviousBalance),
+            DueToMember = calc.Grid.Totals.ToMember,
+            Notes = CalculationRules.Notes(lines, calc.PlanHasRows, calc.ConventionSlots),
+        };
+    }
+
+    /// <summary>
+    /// <c>FGrid_Click</c>: the next worksheet of a case worked out again with the limits the user typed (the rows typed into, the column totals, the co-payment and the summary rows). Nothing is written.
+    /// Throws <see cref="NotFoundException"/> when the case does not exist and the desktop's "Please Check Claimability!" when its claimability does not allow limits to be typed.
+    /// </summary>
+    public async Task<RegistrationCalculation> CalculateAsync(string caseNo, LimitEditsRequest request)
+    {
+        var cas = caseNo.Trim();
+        await using var session = await sessions.OpenAsync();
+        var loaded = await LoadAsync(session, cas);
+        LimitEditRules.CheckEditable(loaded.Header.Claimability, request.Limits);
+        if (loaded.Calculation is not { } calc) return new RegistrationCalculation();
+        return await ShowAsync(session, LimitEditRules.Apply(calc, request.Limits));
     }
 
     /// <summary>
@@ -466,6 +521,8 @@ public class RegistrationService(
         await using (var session = await sessions.OpenAsync())
         {
             loaded = await LoadAsync(session, cas);
+            LimitEditRules.CheckEditable(loaded.Header.Claimability, request.Limits);
+            if (loaded.Calculation is { } typed) loaded = loaded with { Calculation = LimitEditRules.Apply(typed, request.Limits) };
             if (!string.IsNullOrWhiteSpace(request.Payment.Bank) && !string.IsNullOrWhiteSpace(request.Payment.AccountNo)) digits = await read.BankDigitsAsync(session, request.Payment.Bank.Trim());
         }
         var grid = loaded.Calculation?.Grid ?? new WorksheetEvaluation([], new WorksheetTotals(0m, 0m, 0m, 0m));

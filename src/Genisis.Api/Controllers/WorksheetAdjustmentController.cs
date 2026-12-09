@@ -2,6 +2,7 @@ using Genisis.Api.Auth;
 using Genisis.Api.Case;
 using Genisis.Api.Common;
 using Genisis.Api.Worksheet.Adjustment;
+using Genisis.Api.Worksheet.Engine;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Genisis.Api.Controllers;
@@ -9,7 +10,7 @@ namespace Genisis.Api.Controllers;
 /// <summary>Worksheet > Worksheet Adjustment (legacy frmWorksheetAdj2013). A worksheet is shown through the Enquiry endpoints; this controller saves.</summary>
 [Route("api/worksheet/adjustment")]
 [RequireAccess(AccessRight.WorksheetAdjustment)]
-public class WorksheetAdjustmentController(WorksheetAdjustmentService service, WorksheetDocumentsService documents, FinalLgService finalLg) : ApiControllerBase
+public class WorksheetAdjustmentController(WorksheetAdjustmentService service, AdjustmentWorksheetService worksheet, WorksheetDocumentsService documents, FinalLgService finalLg) : ApiControllerBase
 {
     private string UserName => User.FindFirst("name")?.Value ?? "";
 
@@ -47,6 +48,19 @@ public class WorksheetAdjustmentController(WorksheetAdjustmentService service, W
     /// <summary>cmdFinalLG_Click: issues the Final LG of the worksheet's case.</summary>
     [HttpPost("{cas}/{version:int}/final-lg")]
     public async Task<ActionResult<CaseGLResult>> FinalLg(string cas, int version, FinalLgRequest request) => Ok(await finalLg.IssueAsync(cas, version, request, UserCode, UserName));
+
+    /// <summary>The Worksheet tab of a version as saved, and whether its limits can be changed and saved.</summary>
+    [HttpGet("{cas}/{version:int}/worksheet")]
+    public async Task<ActionResult<AdjustmentWorksheet>> Worksheet(string cas, int version) => Ok(await worksheet.GetAsync(cas, version, null));
+
+    /// <summary>FGrid_Click: the grid of a version worked out again with the limits typed into it. Nothing is written.</summary>
+    [HttpPost("{cas}/{version:int}/worksheet/calculate")]
+    public async Task<ActionResult<AdjustmentWorksheet>> CalculateWorksheet(string cas, int version, LimitEditsRequest request) => Ok(await worksheet.GetAsync(cas, version, request.Limits));
+
+    /// <summary>cmdApprove_Click (Save): the checks, "Are you sure?" (nothing written), then the typed limits and what follows from them written to the version.</summary>
+    [HttpPost("{cas}/{version:int}/worksheet")]
+    public async Task<ActionResult<AdjustmentWorksheetResult>> SaveWorksheet(string cas, int version, AdjustmentWorksheetRequest request) =>
+        Ok(await worksheet.SaveAsync(cas, version, request, UserCode));
 
     /// <summary>cmdUpdate_Click: saves the payment details and remarks of one worksheet version.</summary>
     [HttpPut("{cas}/{version:int}/payment")]

@@ -227,7 +227,7 @@ BEGIN
         WHERE m.CASNumber = @cas AND m.CLMVersion BETWEEN @fromVersion AND @toVersion
         GROUP BY v.Slot
     ), lim AS (
-        SELECT v.Slot, genisis.Worksheet_Amount(v.Amt) AS Amt
+        SELECT v.Slot, genisis.Worksheet_Amount(v.Amt) AS Amt, NULLIF(LTRIM(RTRIM(v.Amt)), N'') AS Txt
         FROM genisis.WS_ClaimLimit l
         CROSS APPLY (VALUES
             (1, l.CLMBoardAmt), (2, l.CLMICUAmt), (3, l.CLMServices), (4, l.CLMTheatre), (5, l.CLMMRI),
@@ -239,7 +239,7 @@ BEGIN
         ) v(Slot, Amt)
         WHERE l.CASNumber = @cas AND l.CLMVersion = @last
     )
-    SELECT n.Slot, n.BenefitCode, n.Category, n.Benefit, d.Days, lim.Amt AS Limit, act.Amt AS Actual, app.Amt AS Approved, hos.Amt AS Hospital, mem.Amt AS Member
+    SELECT n.Slot, n.BenefitCode, n.Category, n.Benefit, d.Days, lim.Amt AS Limit, lim.Txt AS LimitText, act.Amt AS Actual, app.Amt AS Approved, hos.Amt AS Hospital, mem.Amt AS Member
     FROM (
         SELECT CAST(ROW_NUMBER() OVER (ORDER BY BNFSubCode) AS int) AS Slot, RTRIM(BNFSubCode) AS BenefitCode, RTRIM(CATDescription) AS Category, RTRIM(BNFSubName) AS Benefit
         FROM dbo.view_bnf_cat_subcat WHERE BNFSubCode NOT IN (N'GenSurgBen', N'ine001')

@@ -155,6 +155,27 @@ public class WorksheetLimitEditRulesTests
         var six = AdjustmentWorksheetRules.Work(saved, State(), null, [new LimitEdit { Slot = 6, Text = "1" }]).Grid;
         Assert.Empty(AdjustmentWorksheetRules.Cells(six, true, new HashSet<int> { 6 }, 'L'));
     }
+
+    [Fact]
+    public void The_adjustment_grid_shows_the_plans_entitlement_beside_the_saved_limit()
+    {
+        List<EnquiryBenefit> rows = [
+            new() { Slot = 1, BenefitCode = "101", Benefit = "Room & Board", LimitText = "384.00" },
+            new() { Slot = 2, BenefitCode = "102", Benefit = "Intensive Care Unit" },
+            new() { Slot = 3, BenefitCode = "103", Benefit = "Hospital Supplies & Services", LimitText = "FULL" },
+            new() { Slot = 27, BenefitCode = "", Benefit = "Service Tax - R&B" },
+        ];
+        var grid = AdjustmentWorksheetRules.SavedGrid(rows);
+        var plan = new Dictionary<string, string> { ["101"] = "@ 384.00(30)", ["103"] = "-" };
+
+        var lines = AdjustmentWorksheetRules.Lines(grid, rows, plan, "AA");
+        Assert.Equal(["@ 384.00(30)", "-", "-", null], lines.Select((l) => l.PlanEntitlement));
+        Assert.Equal("384.00", lines[0].Limit);
+
+        // The desktop dashes the column out for the claimabilities whose grid is locked, and leaves Room & Board's cell empty (its loop starts on the second row).
+        Assert.Equal(["", "-", "-", null], AdjustmentWorksheetRules.Lines(grid, rows, plan, "RR").Select((l) => l.PlanEntitlement));
+        Assert.Equal(["", "-", "-", null], AdjustmentWorksheetRules.Lines(grid, rows, new Dictionary<string, string>(), "AA").Select((l) => l.PlanEntitlement));
+    }
 }
 
 /// <summary>Limits typed in Registration and Adjustment, written and read back, in one rolled-back transaction.</summary>
@@ -172,7 +193,7 @@ public class WorksheetLimitEditDatabaseTests(ITestOutputHelper output)
         new CalculationRepository(), new AdjustmentRepository(), new RegistrationRepository(), TimeProvider.System);
 
     private static AdjustmentWorksheetService Adjustment(IDbSessions sessions) =>
-        new(sessions, new AdjustmentWorksheetRepository(), new EnquiryRepository(), new PlanTermsRepository(), NullLogger<AdjustmentWorksheetService>.Instance);
+        new(sessions, new AdjustmentWorksheetRepository(), new EnquiryRepository(), new PlanTermsRepository(), new PlanBenefitRepository(), NullLogger<AdjustmentWorksheetService>.Instance);
 
     private static async Task<(string Cas, string Hospital)> ACaseTheSaveCanDoAsync(IDbSession session)
     {

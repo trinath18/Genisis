@@ -153,8 +153,23 @@ public static class AdjustmentWorksheetRules
         return (grid, WorksheetRules.Final(grid, CoPaymentRules.CoPayment(grid, terms), state.PreviousBalance), true);
     }
 
-    /// <summary>The rows of the grid, with the captions the Enquiry gives them.</summary>
-    public static List<CalculationLine> Lines(WorksheetEvaluation grid, IEnumerable<EnquiryBenefit> rows)
+    /// <summary>The last benefit row of the grid; the rows after it (Others - No Co-Pay excepted) have no plan entitlement.</summary>
+    public const int LastEntitlementSlot = 26;
+
+    /// <summary>
+    /// The "Days/Mths@Limit(MAX)" cell of a row (<c>display_benefit</c>): the plan's entitlement of its benefit code, a dash when the plan has none or the claimability locks the grid. Room &amp; Board's cell stays
+    /// empty instead of dashed (the desktop's loop dashes rows 2 to 26); the service-tax rows have none.
+    /// </summary>
+    public static string? Entitlement(int slot, string? code, IReadOnlyDictionary<string, string> plan, string? claimability)
+    {
+        if (slot > LastEntitlementSlot) return null;
+        var none = slot == PlanLimitRules.RoomAndBoard ? "" : "-";
+        if (!LimitEditRules.Editable(claimability) || string.IsNullOrWhiteSpace(code)) return none;
+        return plan.TryGetValue(code.Trim(), out var text) ? text : none;
+    }
+
+    /// <summary>The rows of the grid, with the captions the Enquiry gives them and the plan's entitlement of each.</summary>
+    public static List<CalculationLine> Lines(WorksheetEvaluation grid, IEnumerable<EnquiryBenefit> rows, IReadOnlyDictionary<string, string> plan, string? claimability)
     {
         var captions = rows.ToDictionary((r) => r.Slot);
         return grid.Lines.Select((l) =>
@@ -163,6 +178,7 @@ public static class AdjustmentWorksheetRules
             return new CalculationLine
             {
                 Slot = l.Slot, Category = c?.Category, Benefit = c?.Benefit ?? $"Row {l.Slot}", Limit = l.Limit, SavedLimit = c?.LimitText,
+                PlanEntitlement = Entitlement(l.Slot, c?.BenefitCode, plan, claimability),
                 Actual = l.Actual, Approved = l.Approved, ToHospital = l.ToHospital, ToMember = l.ToMember,
             };
         }).ToList();
@@ -251,7 +267,8 @@ public sealed class AdjustmentWorksheetRepository : IAdjustmentWorksheetReposito
 /// columns and the summary rows, and Save writes them back to the version (the limits, approved and member rows, the Y/N row and the version's totals) and moves the member's available limit by the change in
 /// what the worksheet approves. The excess letter is not written again.
 /// </summary>
-public class AdjustmentWorksheetService(IDbSessions sessions, IAdjustmentWorksheetRepository repository, IEnquiryRepository enquiry, IPlanTermsRepository terms, ILogger<AdjustmentWorksheetService> log)
+public class AdjustmentWorksheetService(
+    IDbSessions sessions, IAdjustmentWorksheetRepository repository, IEnquiryRepository enquiry, IPlanTermsRepository terms, IPlanBenefitRepository planBenefits, ILogger<AdjustmentWorksheetService> log)
 {
     private const string NotFound = "Record not found!";
 
@@ -276,9 +293,10 @@ public class AdjustmentWorksheetService(IDbSessions sessions, IAdjustmentWorkshe
     {
         await using var session = await sessions.OpenAsync();
         var w = await WorkAsync(session, caseNo.Trim(), version, edits);
+        var plan = PlanLimitRules.Entitlements(await planBenefits.BenefitsAsync(session, caseNo.Trim(), version));
         return new AdjustmentWorksheet
         {
-            Lines = AdjustmentWorksheetRules.Lines(w.Grid, w.Rows), Totals = w.Grid.Totals, Changed = w.Changed,
+            Lines = AdjustmentWorksheetRules.Lines(w.Grid, w.Rows, plan, w.State.Claimability), Totals = w.Grid.Totals, Changed = w.Changed,
             Summary = new CalculationSummary(w.Final.SumApproved, w.Final.CoPayment, w.Final.LimitExceeded, w.Final.TotalApproved, w.State.PreviousBalance),
             LimitsEditable = LimitEditRules.Editable(w.State.Claimability), Blocked = AdjustmentWorksheetRules.Blocked(w.State),
         };

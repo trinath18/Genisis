@@ -10,6 +10,24 @@ public class WorksheetPlanLimitsRulesTests
     private static PlanBenefit B(string code, string? limit = null, string? days = null, string? claimable = null) => new() { Code = code, Limit = limit, Days = days, Claimable = claimable };
 
     [Fact]
+    public void The_plans_entitlement_reads_as_the_desktops_Days_Mths_at_Limit_MAX_column()
+    {
+        var shown = PlanLimitRules.Entitlements([
+            B("101", "0", "30", "384"), B("102", "FULL", "0", "1250.5"), B("103", "FULL"), B("302", "150", "20", "50"), B("404", "25000", "12", ""),
+            B("601", null, "", "0"), B("201", "FULL", "60", null), B("804", "FULL", "x", "n/a"),
+        ]);
+        Assert.Equal("@ 384.00(30)", shown["101"]);
+        Assert.Equal("@ 1,250.50", shown["102"]);
+        Assert.Equal("-", shown["103"]);
+        Assert.Equal("@ 50.00@150.00(20)", shown["302"]);
+        Assert.Equal("-@25,000.00(12)", shown["404"]);
+        Assert.Equal("@ .00", shown["601"]);
+        Assert.Equal("-(60)", shown["201"]);
+        Assert.Equal("@ n/a", shown["804"]);
+        Assert.Empty(PlanLimitRules.Entitlements([]));
+    }
+
+    [Fact]
     public void Payor_TKs_non_panel_hospital_has_a_full_room_and_board_limit_whatever_the_plans_rate()
     {
         var plan = new[] { B("101", "0", "120", "250"), B("103", "FULL") };

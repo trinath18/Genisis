@@ -22,6 +22,9 @@ public record CalculationLine
     /// <summary>The limit the desktop saved with the version, when there is one.</summary>
     public string? SavedLimit { get; set; }
 
+    /// <summary>The plan's entitlement (<c>BNF</c>) as the desktop's "Days/Mths@Limit(MAX)" column shows it, for example <c>@ 384.00(30)</c>; <c>null</c> on the rows that have no benefit.</summary>
+    public string? PlanEntitlement { get; set; }
+
     /// <summary>The actual amount added up from the invoices.</summary>
     public decimal Actual { get; set; }
 

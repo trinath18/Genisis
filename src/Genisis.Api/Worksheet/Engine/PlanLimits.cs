@@ -155,6 +155,25 @@ public static class PlanLimitRules
     }
 
     /// <summary>
+    /// The plan's entitlement of each benefit code as the Adjustment form's "Days/Mths@Limit(MAX)" column shows it (<c>display_benefit</c> of <c>frmWorksheetAdj2013</c>): the rate per day (" @ 384.00") when the
+    /// plan has one, otherwise a dash; then, when the plan limits the days, the days in brackets, with the limit before them for physician visits (302) and kidney / cancer (404).
+    /// </summary>
+    public static Dictionary<string, string> Entitlements(IEnumerable<PlanBenefit> benefits)
+    {
+        static string Vb(string text) => Number(text) is { } v ? v.ToString("#,#.00", CultureInfo.InvariantCulture) : text.Trim();
+        var shown = new Dictionary<string, string>();
+        foreach (var b in benefits)
+        {
+            var code = b.Code.Trim();
+            var text = string.IsNullOrWhiteSpace(b.Claimable) ? "-" : "@ " + Vb(b.Claimable);
+            if (Number(b.Days) is { } days and not 0)
+                text += code is "302" or "404" ? $"@{Vb(b.Limit ?? "")}({b.Days!.Trim()})" : $"({b.Days!.Trim()})";
+            shown[code] = text;
+        }
+        return shown;
+    }
+
+    /// <summary>
     /// Whether two limits have the same effect on what is approved (<c>GetMin</c>): FULL lets everything through, an amount caps, and anything else (a dash, empty) approves nothing, like 0.00. The desktop
     /// saves "0.00" or "-" for a row the plan does not cover, which approve the same.
     /// </summary>

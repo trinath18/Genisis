@@ -4,6 +4,9 @@
 -- list sub-item; getDatatoWS adds the sub-items of each slot) and is checked against the totals the desktop saved: it reproduces ClaimActual for 35,495 saved
 -- versions (99.96 to 100 per cent per slot; see WorksheetEngineTests).
 -- Slots 1 to 29 are the rows of the grid: 1 Room & Board ... 25 Emergency Sickness Treatment, 26 Others - No Co-Pay, 27 to 29 the service taxes.
+-- Two invoice amounts the desktop's grid has no row for, but which count in the invoice amount, are added to the nearest row so the worksheet adds up to the
+-- invoices (otherwise Registration stops with "Please verify Payable to Hospital amount"): Cancer treatment (CLMCancerAmt) to 17 Kidney Dialysis & Cancer
+-- Treatment, and Others 2 (CLMOthers2) to 25 with Others 1. The saved invoices hardly use them (Others 2 none, Cancer one), so the check above still holds.
 CREATE OR ALTER PROCEDURE genisis.WorksheetEngine_Actual
     @cas nvarchar(15), @version int
 AS
@@ -29,7 +32,7 @@ BEGIN
             (14, genisis.Worksheet_Amount(i.CLMAccPostAmt)),
             (15, genisis.Worksheet_Amount(i.CLMAmbulance)),
             (16, genisis.Worksheet_Amount(i.CLMOutpatient)),
-            (17, genisis.Worksheet_Amount(i.CLMMonthly)),
+            (17, genisis.Worksheet_Amount(i.CLMMonthly) + genisis.Worksheet_Amount(i.CLMCancerAmt)),
             (18, genisis.Worksheet_Amount(i.CLMOrgan)),
             (19, genisis.Worksheet_Amount(i.CLMCashAmt)),
             (20, genisis.Worksheet_Amount(i.CLMGuardianAmt) + genisis.Worksheet_Amount(i.CLMNewLodgerTax)),
@@ -37,7 +40,7 @@ BEGIN
             (22, genisis.Worksheet_Amount(i.CLMPhone)),
             (23, genisis.Worksheet_Amount(i.CLMAdmin)),
             (24, genisis.Worksheet_Amount(i.CLMHomeNCAmt)),
-            (25, genisis.Worksheet_Amount(i.CLMOthers1)),
+            (25, genisis.Worksheet_Amount(i.CLMOthers1) + genisis.Worksheet_Amount(i.CLMOthers2)),
             (26, genisis.Worksheet_Amount(i.CLMOthersNotCoPay)),
             (27, genisis.Worksheet_Amount(i.CLMRBTax)),
             (28, genisis.Worksheet_Amount(i.CLMICUTax)),

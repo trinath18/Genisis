@@ -87,6 +87,66 @@ public class BillReaderTests
     }
 
     /// <summary>A bill laid out as Pantai prints it: amount, discount, gross, tax and payable; doctors' charges under headings; a rounding line and the total bill amount.</summary>
+    /// <summary>A bill laid out as KPJ prints it: a title "INVOICE" above the invoice number, a tax column that says EXEMPTED, and one line per doctor and kind of fee.</summary>
+    private static readonly OcrPage Kpj = Page(1,
+        "INVOICE",
+        "SST Registration No : C10-2508-32000027",
+        "Invoice|：716581|Page|: Page 1 of 3",
+        "Debtor|: 20605078001|Bill Date|: 13/7/2026 4:16:11PM",
+        "Adm Date|: 6/7/2026 4:08:08PM",
+        "Discharge Date|: 13/7/2026 4:16:00PM",
+        "HOSPITAL",
+        "SINGLE-DELUXE ROOM @ 7.00 day(s)|2,450.00|EXEMPTED|2,450.00",
+        "DISCOUNT (ROOM)|-490.00|EXEMPTED|-490.00",
+        "PHARMACY|4,272.00|EXEMPTED|4,272.00",
+        "SUB TOTAL|6,232.00|EXEMPTED|6,232.00",
+        "CONSULTANT",
+        "DR MD LUKMAN MOHD MOKHTAR - CONSULTATION|235.00|EXEMPTED|235.00",
+        "DR MD LUKMAN MOHD MOKHTAR - ANAESTHETIST|817.50|EXEMPTED|817.50",
+        "DR SAZALI BIN SALLEH - SURGERY|2,180.00|EXEMPTED|2,180.00",
+        "SUB TOTAL|3,232.50|EXEMPTED|3,232.50",
+        "TOTAL BILL AMOUNT|9,464.50|EXEMPTED|9,464.50",
+        "TOTAL AMOUNT TO BE PAID / REFUND :|9,464.50");
+
+    [Fact]
+    public void A_kpj_bill_reads_past_its_title_and_takes_lines_by_pattern()
+    {
+        var rules = new BillRules
+        {
+            PageMarker = "SST Registration No",
+            Columns = ["gross", "net"],
+            Header = new() { BillNo = "Invoice", BillDate = "Bill Date", Admitted = "Adm Date", Discharged = "Discharge Date", GrandTotal = "TOTAL BILL AMOUNT" },
+            Lines =
+            [
+                new() { Kind = "section", Text = "HOSPITAL", Field = "CLMServices" },
+                new() { Kind = "section", Text = "CONSULTANT", Field = "CLMPhysician" },
+                new() { Text = "*ROOM*", Field = "CLMBoardAmt" },
+                new() { Text = "SUB TOTAL*", Field = null },
+                new() { Text = "TOTAL AMOUNT TO BE PAID*", Field = null },
+                new() { Text = "DR * - ANAESTHETIST*", Field = "CLMAna" },
+                new() { Text = "DR * - SURGERY*", Field = "CLMSurgicalAmt" },
+            ],
+        };
+
+        var reading = BillReader.Read(Document(Kpj), rules);
+
+        Assert.Equal("716581", reading.Header.BillNo);
+        Assert.Equal((new DateTime(2026, 7, 13), new DateTime(2026, 7, 6), new DateTime(2026, 7, 13)), (reading.Header.BillDate, reading.Header.Admitted, reading.Header.Discharged));
+        Assert.Equal(9464.50m, reading.Header.GrandTotal);
+        Assert.Equal(1960m, reading.Amounts["CLMBoardAmt"]);
+        Assert.Equal(4272m, reading.Amounts["CLMServices"]);
+        Assert.Equal((235m, 817.50m, 2180m), (reading.Amounts["CLMPhysician"], reading.Amounts["CLMAna"], reading.Amounts["CLMSurgicalAmt"]));
+        Assert.Equal(9464.50m, reading.LinesTotal);
+        Assert.Empty(reading.Problems);
+    }
+
+    [Theory]
+    [InlineData("DR * - CONSULTATION*", "DR MD LUKMAN MOHD MOKHTAR - CONSULTATION EXEMPTED", true)]
+    [InlineData("DR * - CONSULTATION*", "CONSULTATION EXEMPTED", false)]
+    [InlineData("*ROOM*", "DISCOUNT (ROOM) EXEMPTED", true)]
+    [InlineData("SUB TOTAL*", "SUB TOTAL", true)]
+    public void A_star_in_a_rule_stands_for_any_text(string rule, string printed, bool fits) => Assert.Equal(fits, BillReader.Pattern(rule).IsMatch(BillReader.Fold(printed)));
+
     private static OcrPage Pantai(int page, params string[] body) => Page(page,
         new[] { "INVOICE", "INPATIENT BILL - SUMMARY", "Bill No|: PHKL26A0000000003", "Bill Date / Time|: 27/09/2026 08:17:19", "Adm Date / Time|: 26/09/2026 05:46:48",
             "Dis Date / Time|: 26/09/2026 20:55:48|Ward/Rm/Bed/Type", "GL No|: LZZ00000043-1-NAME" }.Concat(body).ToArray());

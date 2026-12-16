@@ -33,7 +33,10 @@ public sealed class BillLineRule
     /// <summary><c>line</c>: a charge line with this description; <c>section</c>: every charge line under this heading (a line rule wins over its section).</summary>
     public string Kind { get; set; } = "line";
 
-    /// <summary>The description or heading as printed.</summary>
+    /// <summary>
+    /// The description or heading as printed. A <c>*</c> stands for any text, for lines that differ from bill to bill only in part, as a doctor's name:
+    /// "DR * - CONSULTATION" takes every doctor's consultation line. A rule without <c>*</c> wins over one with.
+    /// </summary>
     public string Text { get; set; } = "";
 
     /// <summary>The invoice field the amount goes to; empty for a heading that ends a section, or a line left out on purpose.</summary>
@@ -163,15 +166,31 @@ public static partial class BillReader
         return previous[b.Length];
     }
 
-    /// <summary>The rule a printed text is: the one it equals, else the one nearest within a letter or two; none when two are as near.</summary>
-    private static BillLineRule? Match(Dictionary<string, BillLineRule> rules, string text)
+    /// <summary>
+    /// The rule a printed text is: the one it equals, else the one nearest within a letter or two (none when two are as near), else the first rule with a <c>*</c> whose pattern it fits.
+    /// </summary>
+    private static BillLineRule? Match(Dictionary<string, BillLineRule> rules, List<(Regex Pattern, BillLineRule Rule)> patterns, string text)
     {
         var folded = Fold(text);
         if (folded.Length == 0) return null;
         if (rules.TryGetValue(folded, out var exact)) return exact;
         var near = rules.Where((r) => Same(folded, r.Key)).Select((r) => r.Value).Take(2).ToList();
-        return near.Count == 1 ? near[0] : null;
+        if (near.Count == 1) return near[0];
+        return near.Count == 0 ? patterns.FirstOrDefault((p) => p.Pattern.IsMatch(folded)).Rule : null;
     }
+
+    /// <summary>Whether a rule's text has a <c>*</c> (any text).</summary>
+    public static bool IsPattern(string? text) => (text ?? "").Contains('*');
+
+    /// <summary>A rule text with <c>*</c> as a pattern over folded text: the parts between the stars in order, anything between them.</summary>
+    public static Regex Pattern(string text) =>
+        new("^" + string.Join(".*", text.Split('*').Select((part) => Regex.Escape(Fold(part)))) + "$", RegexOptions.CultureInvariant);
+
+    private static Dictionary<string, BillLineRule> Exact(IEnumerable<BillLineRule> rules) =>
+        rules.Where((r) => !IsPattern(r.Text) && Fold(r.Text).Length > 0).GroupBy((r) => Fold(r.Text)).ToDictionary((g) => g.Key, (g) => g.First());
+
+    private static List<(Regex Pattern, BillLineRule Rule)> Patterns(IEnumerable<BillLineRule> rules) =>
+        rules.Where((r) => IsPattern(r.Text) && Fold(r.Text.Replace("*", "")).Length > 0).Select((r) => (Pattern(r.Text), r)).ToList();
 
     /// <summary>An amount as printed (commas, and brackets for a negative).</summary>
     public static decimal? Amount(string token)
@@ -231,8 +250,10 @@ public static partial class BillReader
         var lines = pages.SelectMany(Lines).ToList();
         var header = Header(lines, rules);
 
-        var lineRules = rules.Lines.Where((r) => r.Kind == "line" && Fold(r.Text).Length > 0).GroupBy((r) => Fold(r.Text)).ToDictionary((g) => g.Key, (g) => g.First());
-        var sectionRules = rules.Lines.Where((r) => r.Kind == "section" && Fold(r.Text).Length > 0).GroupBy((r) => Fold(r.Text)).ToDictionary((g) => g.Key, (g) => g.First());
+        var lineRules = Exact(rules.Lines.Where((r) => r.Kind == "line"));
+        var linePatterns = Patterns(rules.Lines.Where((r) => r.Kind == "line"));
+        var sectionRules = Exact(rules.Lines.Where((r) => r.Kind == "section"));
+        var sectionPatterns = Patterns(rules.Lines.Where((r) => r.Kind == "section"));
         var totalKey = Fold(rules.Header.GrandTotal);
         var billLines = new List<BillLine>();
         var headings = new List<string>();
@@ -245,13 +266,13 @@ public static partial class BillReader
             var key = Fold(text);
             if (amounts.Length == 0)
             {
-                if (Match(sectionRules, text) is { } heading) section = heading;
+                if (Match(sectionRules, sectionPatterns, text) is { } heading) section = heading;
                 if (key.Length > 0) headings.Add(text);
                 continue;
             }
             if (totalKey.Length > 0 && key.Contains(totalKey, StringComparison.Ordinal)) continue;
             var (net, problem) = Net(amounts, rules.Columns);
-            var rule = Match(lineRules, text);
+            var rule = Match(lineRules, linePatterns, text);
             var field = rule is not null ? NullIfEmpty(rule.Field) : NullIfEmpty(section?.Field);
             var how = rule is not null ? "line" : section is not null && field is not null ? "section" : null;
             billLines.Add(new BillLine(line.Page, text, section?.Text, amounts, net, field, how, problem));
@@ -296,29 +317,34 @@ public static partial class BillReader
     {
         var h = rules.Header;
         var glRef = Text(lines, h.GlRef, (v) => CaseNo(v) is not null);
-        return new BillHeader(Text(lines, h.BillNo), Date(Joined(lines, h.BillDate)), glRef, CaseNo(glRef), Date(Joined(lines, h.Admitted)), Date(Joined(lines, h.Discharged)), Total(lines, rules));
+        return new BillHeader(Text(lines, h.BillNo), DateAfter(lines, h.BillDate), glRef, CaseNo(glRef), DateAfter(lines, h.Admitted), DateAfter(lines, h.Discharged), Total(lines, rules));
     }
 
-    /// <summary>What follows a label on its line: the rest of the region that holds it, and the regions to its right; null when no line has the label.</summary>
-    private static (string Remainder, List<string> Following)? After(List<Line> lines, string? label)
+    /// <summary>
+    /// What follows a label on each line that has it, top to bottom: the rest of the region that holds it, and the regions to its right. A label can be printed more than once
+    /// (a title "INVOICE" above "Invoice : 716581"): the value is taken from the first place that has one.
+    /// </summary>
+    private static IEnumerable<(string Remainder, List<string> Following)> After(List<Line> lines, string? label)
     {
         var want = Fold(label);
-        if (want.Length == 0) return null;
+        if (want.Length == 0) yield break;
         foreach (var line in lines)
         {
             var regions = line.Regions;
-            for (var i = 0; i < regions.Count; i++)
+            var found = false;
+            for (var i = 0; i < regions.Count && !found; i++)
             {
                 var acc = "";
                 for (var j = i; j < Math.Min(regions.Count, i + 3); j++)
                 {
                     acc = j == i ? regions[j].T : acc + " " + regions[j].T;
                     if (!Fold(acc).Contains(want, StringComparison.Ordinal)) continue;
-                    return (Rest(acc, label!), regions.Skip(j + 1).Select((r) => r.T).ToList());
+                    found = true;
+                    yield return (Rest(acc, label!), regions.Skip(j + 1).Select((r) => r.T).ToList());
+                    break;
                 }
             }
         }
-        return null;
     }
 
     /// <summary>What follows the label inside the text that holds it (found as <see cref="Fold"/> finds it, so spaces, punctuation and OCR slips in the label do not matter).</summary>
@@ -332,7 +358,7 @@ public static partial class BillReader
         return at < 0 ? "" : text[(chars[at + want.Length - 1].At + 1)..];
     }
 
-    private static string Clean(string s) => s.TrimStart(' ', ':', ';', '-', '.', '/', '|').Trim();
+    private static string Clean(string s) => s.TrimStart(' ', ':', '：', ';', '-', '.', '/', '|').Trim();
 
     /// <summary>
     /// A text value: the rest of the label's region when it holds one, else the first region to its right; a single character is passed over (OCR reads a colon as "2" or "8").
@@ -340,20 +366,29 @@ public static partial class BillReader
     /// </summary>
     private static string? Text(List<Line> lines, string? label, Func<string, bool>? prefer = null)
     {
-        if (After(lines, label) is not { } after) return null;
-        var values = new[] { after.Remainder }.Concat(after.Following).Select(Clean).Where((v) => Key(v).Length > 1).ToList();
-        return (prefer is null ? null : values.FirstOrDefault(prefer)) ?? values.FirstOrDefault();
+        foreach (var after in After(lines, label))
+        {
+            var values = new[] { after.Remainder }.Concat(after.Following).Select(Clean).Where((v) => Key(v).Length > 1).ToList();
+            var value = (prefer is null ? null : values.FirstOrDefault(prefer)) ?? values.FirstOrDefault();
+            if (value is not null) return value;
+        }
+        return null;
     }
 
-    /// <summary>Everything after the label on its line, as one text.</summary>
-    private static string? Joined(List<Line> lines, string? label) =>
-        After(lines, label) is { } after ? (after.Remainder + " " + string.Join(" ", after.Following)).Trim() : null;
+    /// <summary>Everything after the label on each line that has it, as one text.</summary>
+    private static IEnumerable<string> Joined(List<Line> lines, string? label) =>
+        After(lines, label).Select((after) => (after.Remainder + " " + string.Join(" ", after.Following)).Trim());
+
+    /// <summary>The first date after the label.</summary>
+    private static DateTime? DateAfter(List<Line> lines, string? label) => Joined(lines, label).Select(Date).FirstOrDefault((d) => d is not null);
 
     private static decimal? Total(List<Line> lines, BillRules rules)
     {
-        var after = Joined(lines, rules.Header.GrandTotal);
-        if (after is null) return null;
-        var amounts = after.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Amount).Where((a) => a is not null).Select((a) => a!.Value).ToArray();
-        return Net(amounts, rules.Columns).Net;
+        foreach (var after in Joined(lines, rules.Header.GrandTotal))
+        {
+            var amounts = after.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Amount).Where((a) => a is not null).Select((a) => a!.Value).ToArray();
+            if (Net(amounts, rules.Columns).Net is { } total) return total;
+        }
+        return null;
     }
 }

@@ -47,9 +47,20 @@ public class CaseController(DbConnections db) : ControllerBase
         await using var conn = db.MainDb();
         var row = await conn.QueryFirstOrDefaultAsync(
             "SearchCasAdjustment", new { CASNumber = casNumber.Trim() }, commandType: CommandType.StoredProcedure);
-        return row is null
-            ? NotFound(new { message = "Case not found." })
-            : Ok(ToDictionary(row));
+        if (row is null) return NotFound(new { message = "Case not found." });
+        var detail = ToDictionary(row);
+        var lgs = (await conn.ProcQueryAsync<dynamic>("genisis.CaseAdj_LGList", new { cas = casNumber.Trim() })).Select((r) => (IDictionary<string, object?>)r).ToList();
+        AddLg(detail, "Initial", lgs.FirstOrDefault());
+        AddLg(detail, "Final", lgs.Count > 1 ? lgs[^1] : null);
+        return Ok(detail);
+    }
+
+    /// <summary>The case's first LG (initial) and, when more than one was issued, its last (final): number, date and amount.</summary>
+    private static void AddLg(IDictionary<string, object?> detail, string which, IDictionary<string, object?>? lg)
+    {
+        detail[$"{which}LGNo"] = lg?["LGNo"];
+        detail[$"{which}LGDate"] = lg?["LGDate"];
+        detail[$"{which}LGAmt"] = lg?["LGAmt"];
     }
 
     /// <summary>Worksheet claim versions for the case (CaseEnquiryNotes over VIEW_WS_Listing, HISWorkSheet).</summary>

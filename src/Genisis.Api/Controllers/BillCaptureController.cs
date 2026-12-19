@@ -27,6 +27,14 @@ public class BillCaptureController(BillCaptureService service) : ApiControllerBa
     [HttpGet("{id:int}/review")]
     public async Task<ActionResult<BillReview>> Review(int id) => Ok(await service.ReviewAsync(id));
 
+    /// <summary>Removes a bill uploaded by mistake (not one an invoice was saved from).</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await service.DeleteAsync(id, UserCode);
+        return NoContent();
+    }
+
     /// <summary>Marks the invoice saved from the bill.</summary>
     [HttpPost("{id:int}/invoice")]
     public async Task<IActionResult> Invoice(int id, BillCaptureInvoiceRequest request)

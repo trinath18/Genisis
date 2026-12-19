@@ -1,3 +1,4 @@
+using Dapper;
 using Genisis.Api.Data;
 using Genisis.Api.Invoice;
 using Genisis.Api.Invoice.BillCapture;
@@ -322,6 +323,17 @@ public class BillReaderTests
     }
 
     [Fact]
+    public void A_template_saved_before_its_rules_were_typed_is_not_finished()
+    {
+        Assert.Equal(["the Bill No label", "the Grand Total label", "a line or section rule that goes to an invoice field"], new BillRules().Missing());
+        Assert.Empty(SunwayRules().Missing());
+        Assert.Empty(PantaiRules().Missing());
+        var leftOut = SunwayRules();
+        leftOut.Lines = [new() { Text = "SUB TOTAL*" }];
+        Assert.Equal(["a line or section rule that goes to an invoice field"], leftOut.Missing());
+    }
+
+    [Fact]
     public async Task A_file_that_is_not_a_bill_is_refused_before_anything_is_stored()
     {
         Assert.Equal("Please choose the bill to upload.", (await Assert.ThrowsAsync<Common.BusinessRuleException>(() => BillCaptureService.FileAsync(null))).Message);
@@ -368,6 +380,20 @@ public class BillCaptureDatabaseTests
         Assert.Equal(12, (await captures.GetAsync(session, bill))!.InvoiceIndex);
         Assert.Equal(0, await captures.RequeueAsync(session, bill));
         Assert.Equal(("Q", (string?)null), ((await captures.GetAsync(session, bill))!.Status, (await captures.GetAsync(session, bill))!.Ocr));
+
+        // A bill uploaded by mistake can go; one an invoice was saved from stays while the invoice is there; a sample goes only with its template.
+        var invoice = await session.Connection.ExecuteScalarAsync<int?>("SELECT MAX(INVIndex) FROM genisis.WS_ClaimInvoice", transaction: session.Transaction);
+        if (invoice is { } saved)
+        {
+            Assert.Equal(0, await captures.SetInvoiceAsync(session, bill, "ZZ99999999", saved));
+            Assert.Equal(2, await captures.DeleteAsync(session, bill));
+            Assert.NotNull(await captures.GetAsync(session, bill));
+            Assert.Equal(0, await captures.SetInvoiceAsync(session, bill, "ZZ99999999", -1));
+        }
+        Assert.Equal(0, await captures.DeleteAsync(session, bill));
+        Assert.Null(await captures.GetAsync(session, bill));
+        Assert.Equal(1, await captures.DeleteAsync(session, bill));
+        Assert.Equal(1, await captures.DeleteAsync(session, replaced));
 
         Assert.Equal(0, await templates.DeleteAsync(session, id));
         Assert.Null(await captures.GetAsync(session, replaced));

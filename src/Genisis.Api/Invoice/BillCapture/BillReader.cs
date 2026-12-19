@@ -61,6 +61,16 @@ public sealed class BillRules
     /// <summary>The column roles.</summary>
     public static readonly string[] Roles = ["gross", "discount", "tax", "net", "other"];
 
+    /// <summary>What a bill cannot be read without and the rules do not have yet; empty when they can be used.</summary>
+    public List<string> Missing()
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(Header.BillNo)) missing.Add("the Bill No label");
+        if (string.IsNullOrWhiteSpace(Header.GrandTotal)) missing.Add("the Grand Total label");
+        if (!Lines.Any((l) => !string.IsNullOrWhiteSpace(l.Field))) missing.Add("a line or section rule that goes to an invoice field");
+        return missing;
+    }
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The rules as stored.</summary>

@@ -245,6 +245,24 @@ BEGIN
 END
 GO
 
+-- Removes a bill uploaded by mistake, with its file and what was read (never a template's sample). A bill an invoice was saved from is kept while that invoice is there.
+-- Result: 0 removed, 1 not found, 2 an invoice was saved from it.
+CREATE OR ALTER PROCEDURE genisis.BillCapture_Delete
+    @id int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE c FROM genisis.BillCapture c
+    WHERE c.CaptureId = @id AND c.Kind = 'B' AND NOT EXISTS (SELECT 1 FROM genisis.WS_ClaimInvoice i WHERE i.INVIndex = c.InvoiceIndex);
+    IF @@ROWCOUNT > 0
+    BEGIN
+        SELECT 0 AS Result;
+        RETURN;
+    END
+    SELECT CASE WHEN EXISTS (SELECT 1 FROM genisis.BillCapture WHERE CaptureId = @id AND Kind = 'B') THEN 2 ELSE 1 END AS Result;
+END
+GO
+
 -- Reads a template's sample again (after its page marker changed). Result: 0 queued, 1 not found or being read.
 CREATE OR ALTER PROCEDURE genisis.BillCapture_Requeue
     @id int

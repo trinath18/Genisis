@@ -161,6 +161,9 @@ public interface IBillCaptureRepository
 
     /// <summary>Marks the invoice saved from a bill: 0 done, 1 not found.</summary>
     Task<int> SetInvoiceAsync(IDbSession session, int captureId, string caseNo, int invoiceIndex);
+
+    /// <summary>Removes an uploaded bill: 0 removed, 1 not found, 2 an invoice was saved from it.</summary>
+    Task<int> DeleteAsync(IDbSession session, int captureId);
 }
 
 /// <inheritdoc />
@@ -227,4 +230,8 @@ public sealed class BillCaptureRepository : IBillCaptureRepository
     /// <inheritdoc />
     public Task<int> SetInvoiceAsync(IDbSession session, int captureId, string caseNo, int invoiceIndex) =>
         session.Connection.ProcSingleAsync<int>("genisis.BillCapture_SetInvoice", new { id = captureId, cas = caseNo, invoiceIndex }, session.Transaction);
+
+    /// <inheritdoc />
+    public Task<int> DeleteAsync(IDbSession session, int captureId) =>
+        session.Connection.ProcSingleAsync<int>("genisis.BillCapture_Delete", new { id = captureId }, session.Transaction);
 }

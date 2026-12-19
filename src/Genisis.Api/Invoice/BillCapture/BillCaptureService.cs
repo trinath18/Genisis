@@ -92,6 +92,9 @@ public class BillCaptureService(IDbSessions sessions, IBillCaptureRepository cap
         await using var session = await sessions.BeginAsync();
         var template = await templates.ForHospitalAsync(session, header.HospitalCode ?? "")
             ?? throw new BusinessRuleException($"There is no bill template for {header.Hospital ?? header.HospitalCode ?? "the case's hospital"}. Add one under Maintenance > Bill Templates.");
+        // Picking a sample saves a new template before its rules are typed: a bill read with it would come back with nothing found.
+        if (BillRules.FromJson(template.Rules).Missing() is { Count: > 0 } missing)
+            throw new BusinessRuleException($"The bill template \"{template.Name}\" is not finished: it still needs {string.Join(", ", missing)}. Complete it under Maintenance > Bill Templates, then upload the bill.");
         var id = await captures.AddAsync(session, "B", header.CaseNo, template.TemplateId, name, data, userCode, clock.GetLocalNow().DateTime);
         var row = await captures.GetAsync(session, id) ?? throw new NotFoundException("Record not found!");
         await session.CommitAsync();
@@ -182,6 +185,17 @@ public class BillCaptureService(IDbSessions sessions, IBillCaptureRepository cap
                 : existing.InWorksheet ? $"Invoice {existing.InvoiceNo} is in worksheet version {existing.WorksheetVersion}: adjust that worksheet."
                 : $"Invoice {existing.InvoiceNo} is already saved ({existing.Amount:N2}): it will be changed."));
         return checks;
+    }
+
+    /// <summary>Removes a bill uploaded by mistake, with its file and what was read.</summary>
+    public async Task DeleteAsync(int captureId, string userCode)
+    {
+        await using var session = await sessions.BeginAsync();
+        var result = await captures.DeleteAsync(session, captureId);
+        if (result == 1) throw new NotFoundException("Record not found!");
+        if (result == 2) throw new BusinessRuleException("This bill cannot be deleted: an invoice was saved from it. Remove the invoice first.");
+        await session.CommitAsync();
+        log.LogInformation("Bill capture {CaptureId} removed by {User}", captureId, userCode);
     }
 
     /// <summary>Marks the invoice saved from the bill.</summary>

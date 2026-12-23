@@ -204,7 +204,8 @@ END
 GO
 
 -- txtHOSCode_LostFocus panel check: hospital status, payor check flag, and whether the hospital is on the
--- payor's panel. AX uses the panel code chosen by policy number exactly as the desktop does.
+-- payor's panel. Payor AX has several panels (AX - ...) and uses the one chosen by policy number exactly as the desktop does. They are known
+-- by the panel's name and not by the payor code, which is XA where the test payors were given new codes.
 CREATE OR ALTER PROCEDURE genisis.CaseReg_HospitalCheck
     @hosCode nvarchar(4000), @pay nvarchar(4000), @policyNo nvarchar(4000) = NULL
 AS
@@ -219,7 +220,7 @@ BEGIN
            (SELECT TOP (1) PAYChkHosp FROM dbo.PAY WHERE PAYCode = @pay) AS PAYChkHosp,
            CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.PanelHospitals p
                                   WHERE p.HOSCode = @hosCode AND p.PayCode = @pay
-                                    AND (@pay <> N'AX' OR p.HosPanelCode = @panelCode))
+                                    AND (ISNULL(p.HosPanelCode, N'') NOT LIKE N'AX - %' OR p.HosPanelCode = @panelCode))
                 THEN 1 ELSE 0 END AS bit) AS OnPanel
     FROM dbo.HOS h WHERE h.HOSCode = @hosCode;
 END

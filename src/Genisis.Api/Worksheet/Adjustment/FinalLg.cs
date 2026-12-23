@@ -49,7 +49,7 @@ public static class FinalLgRules
 
     /// <summary>Payor AX with a policy effective date that is not the payor effective date: the take-over clause has to be checked.</summary>
     public static bool NeedsTakeOverCheck(string? payor, DateTime? policyEffDate, DateTime? payorEffDate) =>
-        string.Equals(payor?.Trim(), "AX", StringComparison.OrdinalIgnoreCase) && policyEffDate?.Date != payorEffDate?.Date;
+        Genisis.Api.Common.PayorCodes.Is(payor, "AX") && policyEffDate?.Date != payorEffDate?.Date;
 
     /// <summary>The member and the patient name must be on the worksheet, in the desktop's order; returns its message.</summary>
     public static string? MemberProblem(string? memberNo, string? patientName) =>

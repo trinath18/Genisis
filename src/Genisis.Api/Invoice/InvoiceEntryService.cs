@@ -273,7 +273,7 @@ public class InvoiceEntryService(IDbSessions sessions, IInvoiceRepository read, 
         await repository.CallAsync(session, $"WS_{prefix}_ClaimInvoiceNotCov08", notCover!);
         await repository.SaveRemarksAsync(session, cas, form.Remarks);
 
-        var warning = header.Payor?.Trim() == "AX" && hospital?.DiscountIndicator?.Trim() == "Y" ? "Please ensure hospital discount is given!" : null;
+        var warning = Genisis.Api.Common.PayorCodes.Is(header.Payor, "AX") && hospital?.DiscountIndicator?.Trim() == "Y" ? "Please ensure hospital discount is given!" : null;
         return new InvoiceSaveResult(index, null, warning, calculation);
     }
 

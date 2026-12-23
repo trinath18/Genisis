@@ -6,7 +6,7 @@ public static class PlanValidator
     public const int MaxPlans = 6;
 
     /// <summary>Client plan choices the desktop offers per payor (cboPLNPayor_Click).</summary>
-    public static IReadOnlyList<string> ClientPlans(string? payorCode) => (payorCode ?? "").Trim().ToUpperInvariant() switch
+    public static IReadOnlyList<string> ClientPlans(string? payorCode) => Genisis.Api.Common.PayorCodes.Original(payorCode) switch
     {
         var p when p.StartsWith("AX") => Enumerable.Range(1, 12).Select(i => i.ToString("000")).ToList(),
         var p when p.StartsWith("WM") || p.StartsWith("WK") || p.StartsWith("ET") || p.StartsWith("EC") =>
@@ -49,8 +49,8 @@ public static class PlanValidator
         if (r.StartAge is null) return "Please Enter Policy Start Age";
         if (r.EndAge is null) return "Please Enter Policy End Age";
         if (Blank(r.PolicyWording)) return "Please Enter Policy Category";
-        if (payor.StartsWith("AX") && Blank(r.ClientPlan)) return "Please Select Client Plan";
-        if (payor.StartsWith("AX") && Blank(r.ClientPolicyNo)) return "Please Enter Client Policy Number";
+        if (Genisis.Api.Common.PayorCodes.Is(payor, "AX") && Blank(r.ClientPlan)) return "Please Select Client Plan";
+        if (Genisis.Api.Common.PayorCodes.Is(payor, "AX") && Blank(r.ClientPolicyNo)) return "Please Enter Client Policy Number";
 
         if (health is not ("N" or "S")) return "Health Type must be N or S.";
         if (!update && health == "N" && r.NumberOfPlans is < 1 or > MaxPlans) return $"No of Plan Code must be 1 to {MaxPlans}.";

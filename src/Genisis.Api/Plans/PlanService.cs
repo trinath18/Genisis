@@ -56,7 +56,7 @@ public class PlanService(DbConnections db)
                     clientPlan = U(r.ClientPlan), clientPolicyNo = string.IsNullOrWhiteSpace(r.ClientPolicyNo) ? null : r.ClientPolicyNo.Trim(),
                     coPayPercent = etEc ? 20 : r.CoPayPercent,
                     lgGov = etEc ? "5" : null,
-                    lgPrivate = etEc ? 5 : payor.StartsWith("TK") ? 9 : (int?)null,
+                    lgPrivate = etEc ? 5 : Genisis.Api.Common.PayorCodes.Original(payor).StartsWith("TK") ? 9 : (int?)null,
                     excessPrivate = etEc ? "2" : null,
                 },
                 tx);

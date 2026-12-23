@@ -108,9 +108,9 @@ public static class PlanLimitRules
                 if (!seen.Contains(missingCode) && rowsWithAmount.Contains(slot) && !limits.ContainsKey(slot)) limits[slot] = text;
         if (any && rowsWithAmount is not null)
             foreach (var (defaultPayor, code, slot, text, _) in PayorDefaults)
-                if (string.Equals(payor?.Trim(), defaultPayor, StringComparison.OrdinalIgnoreCase) && !seen.Contains(code) && rowsWithAmount.Contains(slot) && !limits.ContainsKey(slot)) limits[slot] = text;
+                if (Genisis.Api.Common.PayorCodes.Is(payor, defaultPayor) && !seen.Contains(code) && rowsWithAmount.Contains(slot) && !limits.ContainsKey(slot)) limits[slot] = text;
         // payor TK's non-panel hospital: Room & Board FULL, the plan's rate notwithstanding
-        if (string.Equals(payor?.Trim(), "TK", StringComparison.OrdinalIgnoreCase) && string.Equals(hospital?.Trim(), NonPanelHospital, StringComparison.OrdinalIgnoreCase) && rowsWithAmount?.Contains(RoomAndBoard) == true) limits[RoomAndBoard] = "FULL";
+        if (Genisis.Api.Common.PayorCodes.Is(payor, "TK") && string.Equals(hospital?.Trim(), NonPanelHospital, StringComparison.OrdinalIgnoreCase) && rowsWithAmount?.Contains(RoomAndBoard) == true) limits[RoomAndBoard] = "FULL";
         if (any && rowsWithAmount?.Contains(Others) == true) limits[Others] = Money(0);
         if (limits.TryGetValue(RoomAndBoard, out var room))
         {
@@ -146,11 +146,11 @@ public static class PlanLimitRules
         var slots = new List<int>();
         if (rowsWithAmount is null) return slots;
         var seen = benefits.Select((b) => b.Code.Trim()).ToHashSet();
-        var tk = string.Equals(payor?.Trim(), "TK", StringComparison.OrdinalIgnoreCase);
+        var tk = Genisis.Api.Common.PayorCodes.Is(payor, "TK");
         if (tk && string.Equals(hospital?.Trim(), NonPanelHospital, StringComparison.OrdinalIgnoreCase) && rowsWithAmount.Contains(RoomAndBoard)) slots.Add(RoomAndBoard);
         if (seen.Count > 0)
             foreach (var (defaultPayor, code, slot, _, _) in PayorDefaults)
-                if (string.Equals(payor?.Trim(), defaultPayor, StringComparison.OrdinalIgnoreCase) && !seen.Contains(code) && rowsWithAmount.Contains(slot) && !slots.Contains(slot)) slots.Add(slot);
+                if (Genisis.Api.Common.PayorCodes.Is(payor, defaultPayor) && !seen.Contains(code) && rowsWithAmount.Contains(slot) && !slots.Contains(slot)) slots.Add(slot);
         return slots;
     }
 

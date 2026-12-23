@@ -137,6 +137,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+Genisis.Api.Common.PayorCodes.Configure(app.Configuration.GetValue<bool>(Genisis.Api.Common.PayorCodes.Setting));
 
 if (app.Environment.IsDevelopment())
 {

@@ -26,7 +26,8 @@ public record CaseMemberView(
     bool CanRegister,
     bool LgAllowed,
     List<CaseAlert> Alerts,
-    DateTime Today);
+    DateTime Today,
+    bool TakeOverCheck);
 
 /// <summary>The member fields NewCaseAddmission checks before saving.</summary>
 public record CaseMemberInfo(string PayCode, string? PolicyNo, string? Status, string? SuspendStatus, DateTime? SuspendDate,
@@ -74,6 +75,7 @@ public class CaseRegistrationService(DbConnections db, ILogger<CaseRegistrationS
         var covered = (await grid.ReadAsync<Covered>()).ToList();
         var now = await grid.ReadSingleAsync<DateTime>();
 
+        var takeOverCheck = Genisis.Api.Common.PayorCodes.Is(pay, "AX");
         var alerts = new List<CaseAlert>();
         foreach (var p in prompts.Where(p => !string.IsNullOrWhiteSpace(p.MessagePromt)))
             alerts.Add(new(p.MessagePromt!.Trim(), false));
@@ -123,7 +125,7 @@ public class CaseRegistrationService(DbConnections db, ILogger<CaseRegistrationS
             alerts.Add(new("Membership has been cancelled.", true));
             canRegister = false;
         }
-        if (pay == "AX" && D(m["MBMPolEffDate"]) != eff) alerts.Add(new("Please check Take Over clause", true));
+        if (takeOverCheck && D(m["MBMPolEffDate"]) != eff) alerts.Add(new("Please check Take Over clause", true));
         var glAllowed = S(m["MBMGLIssuance"]) != "N";
         if (!glAllowed) alerts.Add(new("GL is NOT allowed for this member", false));
 
@@ -142,7 +144,7 @@ public class CaseRegistrationService(DbConnections db, ILogger<CaseRegistrationS
 
         return new CaseMemberView(m, polStatus, annualLimit, patients, members, principalExclusion?.Trim(),
             last?.PLNStartAge, last?.PLNEndAge, last?.PLNPolicyWording?.Trim(), agentLabel,
-            eff is { } active && (now - active).TotalDays <= 30, expiryLabel, canRegister, S(m["MBMTerminateStatus"]) != "Y" && glAllowed, alerts, now);
+            eff is { } active && (now - active).TotalDays <= 30, expiryLabel, canRegister, S(m["MBMTerminateStatus"]) != "Y" && glAllowed, alerts, now, takeOverCheck);
     }
 
     public async Task<CaseHospitalInfo?> HospitalAsync(SqlConnection conn, string hospitalCode, string pay, string? policyNo, SqlTransaction? tx = null) =>

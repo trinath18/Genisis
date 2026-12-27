@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Member app: build output, and its copy served by the member API
+member-app/node_modules/
+member-app/dist/
+src/Genisis.MemberApi/wwwroot/

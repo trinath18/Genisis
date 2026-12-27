@@ -73,6 +73,9 @@ public static class AccessRight
     /// <summary>Case > Registration (frmCaseAdmission) checks position 11 in mdiMain.</summary>
     public const int CaseRegistration = 11;
 
+    /// <summary>Guarantee letter requests from the member portal (not in the desktop): gated like Case > Registration, where a request becomes a case (a decision).</summary>
+    public const int MemberLetters = 11;
+
     /// <summary>Case > Adjustment (frmCaseAdjustmentNew) checks position 12 in mdiMain.</summary>
     public const int CaseAdjustment = 12;
 

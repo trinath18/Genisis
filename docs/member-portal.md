@@ -7,7 +7,7 @@ What members use to see their plan, their family, their claims and their guarant
 | App: one source for the browser, Android and iOS | `member-app/` (React, Vite, TypeScript, Capacitor) |
 | Member API, which also serves the web app | `src/Genisis.MemberApi/` |
 | Database: schema `memberportal` in HISDB | `sql/member/` |
-| Staff side of the letter requests | `src/Genisis.Api/MemberPortal/`, `/api/case/member-letters` in the staff API |
+| Staff side of the letter requests | `src/Genisis.Api/MemberPortal/`, `/api/case/member-letters` in the staff API; the screen is `src/features/case/memberLetters` in GenisisUI |
 | Tests | `tests/Genisis.MemberApi.Tests/`, `tests/Genisis.Api.Tests/MemberLettersTests.cs`, `member-app/src/*.test.ts` |
 
 The member API is a separate host on purpose. It faces the internet, holds no staff code, and signs in to SQL Server with its own login, which can run the `memberportal` procedures and nothing else.
@@ -73,6 +73,8 @@ The member API already accepts calls from the apps' own origins (`Cors:Origins`)
 2. Staff read it, and ask a question, decline it, or register a case for it as they do for a hospital's call, and link that case to the request.
 3. Staff issue the guarantee letter on the case as always. The member then sees the request as approved, with their copy of the letter.
 
+Staff do this in GenisisUI under Case > Member Letter Requests, open to users with the Case > Registration right. The `wwwroot` committed in `src/Genisis.Api` must be rebuilt from GenisisUI before that screen is in the container image; `publish-win.ps1` builds it by itself.
+
 | Staff endpoint (right 11, Case > Registration) | |
 | --- | --- |
 | `GET /api/case/member-letters?open=true&search=` | Requests still to be decided |
@@ -85,7 +87,6 @@ Documents are checked by content (PDF, JPG or PNG, 5 MB, ten per request) but no
 
 ## Not there yet
 
-- **A staff screen** for the endpoints above. It belongs in GenisisUI.
 - **Clinic (outpatient plan) claims.** They are in CISDB, and this repository only shows three columns of `CISCas`. With the table's definition they can be added to `Me_Claims`.
 - **Messages to members** when a request changes: no email or push yet. The app shows it when opened.
 - **Malay or Chinese texts.** The app is in English.

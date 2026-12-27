@@ -86,9 +86,9 @@ and does not print `Done.`.
 If an API version is started before the script has been run, it answers with
 "The database is missing the stored procedures this version needs".
 
-## Member portal (`member/`)
+## Member portal
 
-Only for servers that run the member portal. Install the scripts above first, then run the files of `member/` in name order in the main database and `grant-member-login.sql` last; see [docs/member-portal.md](../docs/member-portal.md).
+Only for servers that run the member app. Install the scripts above first, then those in `sql/member` of [GenesisMember](https://github.com/trinath18/GenesisMember), as its `docs/member-portal.md` describes.
 
 ## Conventions
 

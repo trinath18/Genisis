@@ -21,7 +21,7 @@ Set `Auth:JwtKey` (32+ characters) to keep users logged in across restarts; when
 
 ## Member portal
 
-Members have their own host and app, apart from this API: `src/Genisis.MemberApi` and `member-app/` (web, Android and iOS from one source). See [docs/member-portal.md](docs/member-portal.md).
+Members have their own app, server and repository: [GenesisMember](https://github.com/trinath18/GenesisMember). This API only has the staff side of their guarantee letter requests, `/api/case/member-letters` (`src/Genisis.Api/MemberPortal`). It needs the scripts in `sql/member` of that repository.
 
 ## Login
 

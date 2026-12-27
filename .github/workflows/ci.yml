@@ -44,25 +44,6 @@ jobs:
           name: api-test-results
           path: TestResults
 
-  member-app:
-    name: Member portal app (type check, test and web build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: member-app
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: member-app/package-lock.json
-
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-
   database-tests:
     name: Database tests (self-hosted runner with access to the development SQL Server)
     if: ${{ vars.GENISIS_DB_RUNNER == 'true' }}

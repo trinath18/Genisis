@@ -163,7 +163,7 @@ public sealed class MemberLetterCaseRequestValidator : RequestValidator<MemberLe
     }
 }
 
-/// <summary>Reads and updates the requests (sql/member/050_staff.sql).</summary>
+/// <summary>Reads and updates the requests (sql/member/050_staff.sql in the GenesisMember repository).</summary>
 public interface IMemberLetterRepository
 {
     /// <summary>The requests, by admission date.</summary>

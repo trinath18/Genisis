@@ -11,3 +11,9 @@ tools/
 publish/
 *.md
 *.ps1
+**/node_modules/
+**/.env*
+member-app/dist/
+member-app/android/
+member-app/ios/
+src/Genisis.MemberApi/wwwroot/

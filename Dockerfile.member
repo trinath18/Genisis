@@ -1,0 +1,29 @@
+# Member portal: the internet-facing member API (src/Genisis.MemberApi) with the web app (member-app) in it. Separate from the staff API's Dockerfile.
+# Build:  docker build -f Dockerfile.member -t genisis-member .
+# Run:    docker run -p 8080:8080 -e Auth__JwtKey=... -e ConnectionStrings__MainDb=... -e Email__Host=... -e Email__From=... genisis-member
+# docs/member-portal.md lists the settings.
+
+FROM node:24-slim AS web
+WORKDIR /repo/member-app
+COPY member-app/package.json member-app/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY member-app/ ./
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /repo
+COPY src/Genisis.MemberApi/Genisis.MemberApi.csproj src/Genisis.MemberApi/
+RUN dotnet restore src/Genisis.MemberApi/Genisis.MemberApi.csproj
+COPY src/ src/
+COPY --from=web /repo/member-app/dist/ src/Genisis.MemberApi/wwwroot/
+RUN dotnet publish src/Genisis.MemberApi/Genisis.MemberApi.csproj -c Release --no-restore -o /app/publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+# The guarantee letter PDF is drawn with system fonts, which the base image does not have.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
+USER app
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080} exec dotnet Genisis.MemberApi.dll"]

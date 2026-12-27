@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env.mobile
+.env.local
+# signing files of the phone apps
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

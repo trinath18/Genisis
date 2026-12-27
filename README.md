@@ -19,6 +19,10 @@ Swagger opens at http://localhost:5000/swagger. Connection strings default to `l
 
 Set `Auth:JwtKey` (32+ characters) to keep users logged in across restarts; when empty a random key is generated at startup.
 
+## Member portal
+
+Members have their own host and app, apart from this API: `src/Genisis.MemberApi` and `member-app/` (web, Android and iOS from one source). See [docs/member-portal.md](docs/member-portal.md).
+
 ## Login
 
 `POST /api/auth/login` checks `USR` in the Maintenance database (active users only) with the same `Crypt` algorithm as

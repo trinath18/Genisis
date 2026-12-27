@@ -2,7 +2,7 @@ SET QUOTED_IDENTIFIER, ANSI_NULLS ON;
 GO
 -- Member portal requests, staff side: called by the staff API (Genisis.Api), so these are in the genisis schema and the member portal's login cannot run them.
 
--- @state: open (submitted, under review or waiting for the member, with no letter issued yet), all.
+-- @open: 1 = only those still to be decided (submitted, under review or waiting for the member, with no letter issued yet); 0 = all.
 CREATE OR ALTER PROCEDURE genisis.MemberLetter_List
     @open bit = 1, @search nvarchar(60) = NULL, @max int = 200
 AS

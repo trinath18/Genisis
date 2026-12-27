@@ -86,6 +86,10 @@ and does not print `Done.`.
 If an API version is started before the script has been run, it answers with
 "The database is missing the stored procedures this version needs".
 
+## Member portal (`member/`)
+
+Only for servers that run the member portal. Install the scripts above first, then run the files of `member/` in name order in the main database and `grant-member-login.sql` last; see [docs/member-portal.md](../docs/member-portal.md).
+
 ## Conventions
 
 - One file per screen, `CREATE OR ALTER PROCEDURE genisis.<Screen>_<Action>`.

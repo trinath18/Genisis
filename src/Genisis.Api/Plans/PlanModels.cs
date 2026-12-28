@@ -40,6 +40,10 @@ public class PlanCreateRequest
     public string? ClientPlan { get; set; }
     public string? ClientPolicyNo { get; set; }
     public int? CoPayPercent { get; set; }
+    /// <summary>Whether members of the plan can pay a bill themselves and claim it back in the member web app: Y or N.</summary>
+    public string? PayClaim { get; set; }
+    /// <summary>With <see cref="PayClaim"/> Y: for how many days after the visit.</summary>
+    public int? PayClaimDays { get; set; }
 }
 
 /// <summary>Plan tab "Edit" of one plan row: the same fields as Add with one plan line. Plan code, health type and payor must match the row.</summary>
@@ -52,7 +56,8 @@ public record PlanRow(
     string? TopUpStatus, string? AnnualLimitInd, string? PremiumInd, string? McoInd, string? CoPayment, DateTime? EffectiveDate,
     string? SpecialGracePeriod, decimal? SpecialGracePeriodDays, string? SmPlan, string? LifetimeStatus, string? Sof,
     string? ProductCategory, string? Meal, string? Nursing, string? Tax, string? Mri, string? ManagementFee, string? DisIndicator,
-    int? StartAge, int? EndAge, string? PolicyWording, string? ClientPlan, string? ClientPolicyNo, int? CoPayPercent);
+    int? StartAge, int? EndAge, string? PolicyWording, string? ClientPlan, string? ClientPolicyNo, int? CoPayPercent,
+    string? PayClaim, int? PayClaimDays);
 
 public class PlanSearch
 {
@@ -70,6 +75,7 @@ public class PlanSearch
     public string? Tax { get; set; }
     public string? Mri { get; set; }
     public string? DisIndicator { get; set; }
+    public string? PayClaim { get; set; }
 }
 
 public class PlanException(string message) : Genisis.Api.Common.BusinessRuleException(message);

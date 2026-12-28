@@ -5,6 +5,9 @@ public static class PlanValidator
 {
     public const int MaxPlans = 6;
 
+    /// <summary>Most days after the visit a plan can give members to claim back a bill.</summary>
+    public const int MaxPayClaimDays = 3650;
+
     /// <summary>Client plan choices the desktop offers per payor (cboPLNPayor_Click).</summary>
     public static IReadOnlyList<string> ClientPlans(string? payorCode) => Genisis.Api.Common.PayorCodes.Original(payorCode) switch
     {
@@ -51,6 +54,8 @@ public static class PlanValidator
         if (Blank(r.PolicyWording)) return "Please Enter Policy Category";
         if (Genisis.Api.Common.PayorCodes.Is(payor, "AX") && Blank(r.ClientPlan)) return "Please Select Client Plan";
         if (Genisis.Api.Common.PayorCodes.Is(payor, "AX") && Blank(r.ClientPolicyNo)) return "Please Enter Client Policy Number";
+        if (!YesNo(r.PayClaim)) return "Please Enter Pay & Claim Status";
+        if (r.PayClaim!.Trim().ToUpperInvariant() == "Y" && r.PayClaimDays is null) return "Please Enter Pay & Claim Days";
 
         if (health is not ("N" or "S")) return "Health Type must be N or S.";
         if (!update && health == "N" && r.NumberOfPlans is < 1 or > MaxPlans) return $"No of Plan Code must be 1 to {MaxPlans}.";
@@ -61,6 +66,7 @@ public static class PlanValidator
         if (r.StartAge is < 0 or > 99) return "Policy Start Age must be 0 to 99.";
         if (r.EndAge is < 0 or > 999) return "Policy End Age must be 0 to 999.";
         if (r.CoPayPercent is < 0 or > 100) return "Co-Pay % must be 0 to 100.";
+        if (r.PayClaimDays is < 1 or > MaxPayClaimDays) return $"Pay & Claim Days must be 1 to {MaxPayClaimDays}.";
         if (!Blank(r.ClientPlan) && !ClientPlans(payor).Contains(r.ClientPlan!.Trim().ToUpperInvariant()))
             return "Client Plan is not valid for this payor.";
         foreach (var p in r.Plans)

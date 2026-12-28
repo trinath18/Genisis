@@ -13,7 +13,7 @@ public class PlanValidatorTests
         Plans = [new() { Description = "TEST PLAN ONE" }, new() { Description = "TEST PLAN TWO" }],
         AnnualLimitInd = "Y", LifetimeStatus = "N", PremiumInd = "Y", McoInd = "Y", TopUpStatus = "N", SpecialGracePeriod = "N",
         CoPayment = "N", EffectiveDate = new DateTime(2026, 1, 1), ProductCategory = "NS", Meal = "N", Nursing = "N", Tax = "N",
-        Mri = "N", ManagementFee = "N", DisIndicator = "N", StartAge = 0, EndAge = 65, PolicyWording = "eTIQA GROUP",
+        Mri = "N", ManagementFee = "N", DisIndicator = "N", StartAge = 0, EndAge = 65, PolicyWording = "eTIQA GROUP", PayClaim = "N",
     };
 
     [Fact]
@@ -29,6 +29,9 @@ public class PlanValidatorTests
     [InlineData("sCode", "Please Enter Plan Code ")]
     [InlineData("axClient", "Please Select Client Plan")]
     [InlineData("tooMany", "No of Plan Code must be 1 to 6.")]
+    [InlineData("payClaim", "Please Enter Pay & Claim Status")]
+    [InlineData("payClaimDays", "Please Enter Pay & Claim Days")]
+    [InlineData("payClaimNoDays", "Pay & Claim Days must be 1 to 3650.")]
     [InlineData("badClient", "Client Plan is not valid for this payor.")]
     public void Desktop_messages(string change, string expected)
     {
@@ -44,6 +47,9 @@ public class PlanValidatorTests
             case "sCode": r.HealthCode = "S"; r.Plans = [new() { Description = "X" }]; break;
             case "axClient": r.PayorCode = "AX"; break;
             case "tooMany": r.NumberOfPlans = 7; break;
+            case "payClaim": r.PayClaim = null; break;
+            case "payClaimDays": r.PayClaim = "y"; break;
+            case "payClaimNoDays": (r.PayClaim, r.PayClaimDays) = ("Y", 0); break;
             case "badClient": r.ClientPlan = "PLAN1"; break;
         }
         Assert.Equal(expected, PlanValidator.Validate(r));

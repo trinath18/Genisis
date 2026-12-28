@@ -145,6 +145,15 @@ PRINT N'genisis schema and synonyms ready (maintenance database: ' + @Maintenanc
     + N', worksheet database: ' + @WorksheetDb + N', archive database: ' + CASE WHEN DB_ID(@ArchiveDb) IS NULL THEN N'none' ELSE @ArchiveDb END + N').';
 GO
 
+-- ===== main/005_plan_pay_claim.sql =====
+-- Maintenance > Plan > Plan Code: two columns of our own on dbo.PLN. Whether members of the plan can pay a bill themselves and claim it back in the member web app, and
+-- for how many days after the visit. NULL is a plan nobody has set yet. CISDB.dbo.PLN has the same two for clinic plans (sql/plan-pay-claim.sql in GenesisCISAPI).
+IF COL_LENGTH(N'dbo.PLN', N'PLNPayClaimInd') IS NULL
+    ALTER TABLE dbo.PLN ADD PLNPayClaimInd char(1) NULL CONSTRAINT CK_PLN_PayClaimInd CHECK (PLNPayClaimInd IN ('Y', 'N'));
+IF COL_LENGTH(N'dbo.PLN', N'PLNPayClaimDays') IS NULL
+    ALTER TABLE dbo.PLN ADD PLNPayClaimDays int NULL CONSTRAINT CK_PLN_PayClaimDays CHECK (PLNPayClaimDays BETWEEN 1 AND 3650);
+GO
+
 -- ===== main/010_plan.sql =====
 -- Maintenance > Plan, Plan tab.
 
@@ -200,18 +209,18 @@ CREATE OR ALTER PROCEDURE genisis.Plan_Insert
     @gracePeriod nvarchar(4000), @lifetime nvarchar(4000), @productCategory nvarchar(4000), @graceDays decimal(18, 0), @effective datetime,
     @managementFee nvarchar(4000), @userCode nvarchar(4000), @disIndicator nvarchar(4000), @startAge int, @endAge int,
     @policyWording nvarchar(4000), @clientPlan nvarchar(4000), @clientPolicyNo nvarchar(4000), @coPayPercent int,
-    @lgGov nvarchar(4000), @lgPrivate int, @excessPrivate nvarchar(4000)
+    @lgGov nvarchar(4000), @lgPrivate int, @excessPrivate nvarchar(4000), @payClaim nvarchar(4000) = NULL, @payClaimDays int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     INSERT INTO dbo.PLN (PLNCode, PLNDescription, HLTCode, PAYCode, GRPCompany, PLNTopUPStatus, AnnLmtIND, PRMInd, MCOInd,
         CoPaymentInd, PLNMeal, PLNNursing, PLNTax, PLNMRI, PLNSOF, NewSMPlan, SpeGPeriodStatus, PLNLifeTimeStatus, PLNProCat,
         SpeGPeriodDays, PLNEffDate, PLNMgmtFee, PLNLastUpdateUser, PLNLastUpdateDate, PLNDisIndicator, PLNStartAge, PLNEndAge,
-        PLNPolicyWording, PLNPayorPlan, PLNPolNo, PLNCoPayPerc, PLNLGGov, PLNLGPrivate, PLNExcessPrivate)
+        PLNPolicyWording, PLNPayorPlan, PLNPolNo, PLNCoPayPerc, PLNLGGov, PLNLGPrivate, PLNExcessPrivate, PLNPayClaimInd, PLNPayClaimDays)
     VALUES (@code, @description, @health, @payor, @groupCompany, @topUp, @annualLimit, @premium, @mco,
         @coPayment, @meal, @nursing, @tax, @mri, @sof, @smPlan, @gracePeriod, @lifetime, @productCategory,
         @graceDays, @effective, @managementFee, @userCode, CAST(CAST(GETDATE() AS date) AS datetime), @disIndicator, @startAge, @endAge,
-        @policyWording, @clientPlan, @clientPolicyNo, @coPayPercent, @lgGov, @lgPrivate, @excessPrivate);
+        @policyWording, @clientPlan, @clientPolicyNo, @coPayPercent, @lgGov, @lgPrivate, @excessPrivate, @payClaim, @payClaimDays);
     SELECT CAST(SCOPE_IDENTITY() AS int) AS PlanIndex;
 END
 GO
@@ -225,7 +234,7 @@ CREATE OR ALTER PROCEDURE genisis.Plan_Update
     @sof nvarchar(4000), @smPlan nvarchar(4000), @gracePeriod nvarchar(4000), @lifetime nvarchar(4000),
     @productCategory nvarchar(4000), @graceDays decimal(18, 0), @effective datetime, @managementFee nvarchar(4000),
     @userCode nvarchar(4000), @disIndicator nvarchar(4000), @startAge int, @endAge int, @policyWording nvarchar(4000),
-    @clientPlan nvarchar(4000), @clientPolicyNo nvarchar(4000), @coPayPercent int
+    @clientPlan nvarchar(4000), @clientPolicyNo nvarchar(4000), @coPayPercent int, @payClaim nvarchar(4000) = NULL, @payClaimDays int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -241,7 +250,7 @@ BEGIN
         PLNProCat = @productCategory, SpeGPeriodDays = @graceDays, PLNEffDate = @effective, PLNMgmtFee = @managementFee,
         PLNLastUpdateUser = @userCode, PLNLastUpdateDate = CAST(CAST(GETDATE() AS date) AS datetime), PLNDisIndicator = @disIndicator,
         PLNStartAge = @startAge, PLNEndAge = @endAge, PLNPolicyWording = @policyWording, PLNPayorPlan = @clientPlan,
-        PLNPolNo = @clientPolicyNo, PLNCoPayPerc = @coPayPercent
+        PLNPolNo = @clientPolicyNo, PLNCoPayPerc = @coPayPercent, PLNPayClaimInd = @payClaim, PLNPayClaimDays = @payClaimDays
     WHERE PLNIndex = @index;
     SELECT 0 AS Result;
 END
@@ -252,7 +261,7 @@ CREATE OR ALTER PROCEDURE genisis.Plan_Search
     @top int, @health nvarchar(4000) = NULL, @payor nvarchar(4000) = NULL, @group nvarchar(4000) = NULL, @plan nvarchar(4000) = NULL,
     @productCategory nvarchar(4000) = NULL, @topUp nvarchar(4000) = NULL, @coPayment nvarchar(4000) = NULL, @sof nvarchar(4000) = NULL,
     @gracePeriod nvarchar(4000) = NULL, @meal nvarchar(4000) = NULL, @nursing nvarchar(4000) = NULL, @tax nvarchar(4000) = NULL,
-    @mri nvarchar(4000) = NULL, @disIndicator nvarchar(4000) = NULL
+    @mri nvarchar(4000) = NULL, @disIndicator nvarchar(4000) = NULL, @payClaim nvarchar(4000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -263,7 +272,7 @@ BEGIN
         PLNLifeTimeStatus AS LifetimeStatus, PLNSOF AS Sof, RTRIM(PLNProCat) AS ProductCategory, PLNMeal AS Meal, PLNNursing AS Nursing,
         PLNTax AS Tax, PLNMRI AS Mri, PLNMgmtFee AS ManagementFee, PLNDisIndicator AS DisIndicator, PLNStartAge AS StartAge,
         PLNEndAge AS EndAge, PLNPolicyWording AS PolicyWording, PLNPayorPlan AS ClientPlan, PLNPolNo AS ClientPolicyNo,
-        PLNCoPayPerc AS CoPayPercent
+        PLNCoPayPerc AS CoPayPercent, PLNPayClaimInd AS PayClaim, PLNPayClaimDays AS PayClaimDays
     FROM dbo.PLN
     WHERE (@health IS NULL OR HLTCode = @health)
       AND (@payor IS NULL OR PAYCode = @payor)
@@ -279,6 +288,7 @@ BEGIN
       AND (@tax IS NULL OR PLNTax = @tax)
       AND (@mri IS NULL OR PLNMRI = @mri)
       AND (@disIndicator IS NULL OR PLNDisIndicator = @disIndicator)
+      AND (@payClaim IS NULL OR PLNPayClaimInd = @payClaim)
     ORDER BY PLNIndex DESC
     OPTION (RECOMPILE);
 END

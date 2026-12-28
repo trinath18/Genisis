@@ -58,6 +58,7 @@ public class PlanService(DbConnections db)
                     lgGov = etEc ? "5" : null,
                     lgPrivate = etEc ? 5 : Genisis.Api.Common.PayorCodes.Original(payor).StartsWith("TK") ? 9 : (int?)null,
                     excessPrivate = etEc ? "2" : null,
+                    payClaim = U(r.PayClaim), payClaimDays = U(r.PayClaim) == "Y" ? r.PayClaimDays : null,
                 },
                 tx);
             created.Add(new CreatedPlan(index, code, description));
@@ -99,6 +100,7 @@ public class PlanService(DbConnections db)
                 startAge = r.StartAge, endAge = r.EndAge, policyWording = r.PolicyWording!.Trim(), clientPlan = U(r.ClientPlan),
                 clientPolicyNo = string.IsNullOrWhiteSpace(r.ClientPolicyNo) ? null : r.ClientPolicyNo.Trim(),
                 coPayPercent = etEc ? 20 : r.CoPayPercent,
+                payClaim = U(r.PayClaim), payClaimDays = U(r.PayClaim) == "Y" ? r.PayClaimDays : null,
             },
             tx);
         switch (result)
@@ -130,7 +132,7 @@ public class PlanService(DbConnections db)
                 health = V(s.HealthCode), payor = V(s.PayorCode), group = Like(s.GroupCompany), plan = Like(s.PlanCode),
                 productCategory = V(s.ProductCategory), topUp = V(s.TopUpStatus), coPayment = V(s.CoPayment), sof = V(s.Sof),
                 gracePeriod = V(s.SpecialGracePeriod), meal = V(s.Meal), nursing = V(s.Nursing), tax = V(s.Tax), mri = V(s.Mri),
-                disIndicator = V(s.DisIndicator),
+                disIndicator = V(s.DisIndicator), payClaim = V(s.PayClaim),
             });
         var truncated = rows.Count > limit;
         return (truncated ? rows[..limit] : rows, truncated);

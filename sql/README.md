@@ -80,6 +80,9 @@ Run both combined files: `genisis-maintenance.sql` on the maintenance database, 
 4. Press **F5**. The Messages tab ends with `Done.`
 5. Open `genisis-maintenance.sql`, pick the **maintenance** database (the one with `dbo.USR`), and press **F5**.
 
+The script also adds two columns to `dbo.PLN`, for Pay & Claim on Maintenance > Plan > Plan Code: `PLNPayClaimInd` and `PLNPayClaimDays`. They are empty for existing plans,
+and no existing value changes.
+
 Run it again after every API update that changes this folder. It is safe to run more than once. If it is run on the
 wrong database or an old SQL Server (it needs SQL Server 2016 SP1 or later), it stops with a message saying what to change
 and does not print `Done.`.

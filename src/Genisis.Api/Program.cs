@@ -10,6 +10,7 @@ using Genisis.Api.Finance;
 using Genisis.Api.ClaimBordx;
 using Genisis.Api.ContributionBilling;
 using Genisis.Api.Authorize;
+using Genisis.Api.MemberPortal;
 using Genisis.Api.Payment;
 using Genisis.Api.Receipt;
 using Genisis.Api.Worksheet;
@@ -87,6 +88,7 @@ builder.Services.AddContributionBillingScreens();
 builder.Services.AddInvoiceScreens();
 builder.Services.AddMaintenanceScreens();
 builder.Services.AddFinanceScreens();
+builder.Services.AddMemberPortalScreens();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 

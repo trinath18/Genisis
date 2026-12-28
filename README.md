@@ -21,6 +21,10 @@ read only in Development, never published, and environment variables still overr
 
 Set `Auth:JwtKey` (32+ characters) to keep users logged in across restarts; when empty a random key is generated at startup.
 
+## Member portal
+
+Members have their own app, server and repository: [GenesisMember](https://github.com/trinath18/GenesisMember). This API only has the staff side of what members send for their hospital cover (`src/Genisis.Api/MemberPortal`): guarantee letter requests, `/api/case/member-letters`, and claims for bills they paid, `/api/case/member-claims`. Clinic claims go to Genesis CIS. It needs the scripts in `sql/member` of that repository.
+
 ## Login
 
 `POST /api/auth/login` checks `USR` in the Maintenance database (active users only) with the same `Crypt` algorithm as

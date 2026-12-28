@@ -1,5 +1,4 @@
 using Dapper;
-using FluentValidation;
 using Genisis.Api.Common;
 using Genisis.Api.Data;
 
@@ -73,95 +72,11 @@ public record MemberLetterRequest : MemberLetterRow
     public decimal? LimitLeft { get; set; }
 }
 
-/// <summary>Something that happened to a request.</summary>
-public record MemberLetterEvent
-{
-    /// <summary>Status after it.</summary>
-    public string Status { get; set; } = "";
-
-    /// <summary>The message.</summary>
-    public string? Note { get; set; }
-
-    /// <summary>The staff user; null for the member.</summary>
-    public string? ByUser { get; set; }
-
-    /// <summary>When.</summary>
-    public DateTime At { get; set; }
-}
-
-/// <summary>A document the member attached.</summary>
-public record MemberLetterDocument
-{
-    /// <summary>Document number.</summary>
-    public int DocumentId { get; set; }
-
-    /// <summary>File name.</summary>
-    public string FileName { get; set; } = "";
-
-    /// <summary>PDF, JPEG or PNG; the portal checked the content.</summary>
-    public string ContentType { get; set; } = "";
-
-    /// <summary>Size.</summary>
-    public int Bytes { get; set; }
-
-    /// <summary>When it was sent.</summary>
-    public DateTime UploadedAt { get; set; }
-}
-
 /// <summary>A request with its history and documents.</summary>
 /// <param name="Request">The request.</param>
 /// <param name="Events">Oldest first.</param>
 /// <param name="Documents">Oldest first.</param>
-public record MemberLetterDetail(MemberLetterRequest Request, IReadOnlyList<MemberLetterEvent> Events, IReadOnlyList<MemberLetterDocument> Documents);
-
-/// <summary>A document's content.</summary>
-public record MemberLetterFile
-{
-    /// <summary>File name.</summary>
-    public string FileName { get; set; } = "";
-
-    /// <summary>Content type.</summary>
-    public string ContentType { get; set; } = "";
-
-    /// <summary>The file.</summary>
-    public byte[] Content { get; set; } = [];
-}
-
-/// <summary>A message the member will read.</summary>
-public class MemberLetterNoteRequest
-{
-    /// <summary>What is needed, or why the request is declined.</summary>
-    public string? Note { get; set; }
-}
-
-/// <summary>The case registered for a request.</summary>
-public class MemberLetterCaseRequest
-{
-    /// <summary>Case number.</summary>
-    public string? CaseNo { get; set; }
-}
-
-/// <summary>The member must be told something.</summary>
-public sealed class MemberLetterNoteRequestValidator : RequestValidator<MemberLetterNoteRequest>
-{
-    /// <summary>Declares the rules.</summary>
-    public MemberLetterNoteRequestValidator()
-    {
-        RuleFor(r => r.Note).Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage("Please Enter a Message for the Member");
-        RuleFor(r => r.Note).MaximumLength(1000).WithMessage("The message is too long.");
-    }
-}
-
-/// <summary>A case number is needed.</summary>
-public sealed class MemberLetterCaseRequestValidator : RequestValidator<MemberLetterCaseRequest>
-{
-    /// <summary>Declares the rules.</summary>
-    public MemberLetterCaseRequestValidator()
-    {
-        RuleFor(r => r.CaseNo).Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage("Please Enter Case No");
-        RuleFor(r => r.CaseNo).MaximumLength(15).WithMessage("Case No is too long.");
-    }
-}
+public record MemberLetterDetail(MemberLetterRequest Request, IReadOnlyList<MemberRequestEvent> Events, IReadOnlyList<MemberRequestDocument> Documents);
 
 /// <summary>Reads and updates the requests (sql/member/050_staff.sql in the GenesisMember repository).</summary>
 public interface IMemberLetterRepository
@@ -173,7 +88,7 @@ public interface IMemberLetterRepository
     Task<MemberLetterDetail?> GetAsync(IDbSession session, string requestNo);
 
     /// <summary>One document, or null.</summary>
-    Task<MemberLetterFile?> DocumentAsync(IDbSession session, string requestNo, int documentId);
+    Task<MemberRequestFile?> DocumentAsync(IDbSession session, string requestNo, int documentId);
 
     /// <summary>Sets I or D with a message: 0 done, 1 no such request, 2 decided already.</summary>
     Task<int> SetStatusAsync(IDbSession session, string requestNo, string status, string note, string userCode);
@@ -194,12 +109,12 @@ public sealed class MemberLetterRepository : IMemberLetterRepository
     {
         await using var reader = await session.Connection.ProcMultipleAsync("genisis.MemberLetter_Get", new { requestNo }, session.Transaction);
         var request = await reader.ReadFirstOrDefaultAsync<MemberLetterRequest>();
-        return request is null ? null : new MemberLetterDetail(request, (await reader.ReadAsync<MemberLetterEvent>()).ToList(), (await reader.ReadAsync<MemberLetterDocument>()).ToList());
+        return request is null ? null : new MemberLetterDetail(request, (await reader.ReadAsync<MemberRequestEvent>()).ToList(), (await reader.ReadAsync<MemberRequestDocument>()).ToList());
     }
 
     /// <inheritdoc />
-    public Task<MemberLetterFile?> DocumentAsync(IDbSession session, string requestNo, int documentId) =>
-        session.Connection.ProcFirstOrDefaultAsync<MemberLetterFile>("genisis.MemberLetter_Document", new { requestNo, documentId }, session.Transaction);
+    public Task<MemberRequestFile?> DocumentAsync(IDbSession session, string requestNo, int documentId) =>
+        session.Connection.ProcFirstOrDefaultAsync<MemberRequestFile>("genisis.MemberLetter_Document", new { requestNo, documentId }, session.Transaction);
 
     /// <inheritdoc />
     public Task<int> SetStatusAsync(IDbSession session, string requestNo, string status, string note, string userCode) =>
@@ -234,7 +149,7 @@ public class MemberLetterService(IDbSessions sessions, IMemberLetterRepository r
     }
 
     /// <summary>One document.</summary>
-    public async Task<MemberLetterFile> DocumentAsync(string requestNo, int documentId)
+    public async Task<MemberRequestFile> DocumentAsync(string requestNo, int documentId)
     {
         await using var session = await sessions.OpenAsync();
         return await repository.DocumentAsync(session, requestNo, documentId) ?? throw new NotFoundException("Document not found.");
@@ -276,17 +191,5 @@ public class MemberLetterService(IDbSessions sessions, IMemberLetterRepository r
 
         await session.CommitAsync();
         log.LogInformation("Member letter request {Request} set to {Status} by {User}", requestNo, status, userCode);
-    }
-}
-
-/// <summary>Registers the member portal's staff side.</summary>
-public static class MemberPortalServiceCollectionExtensions
-{
-    /// <summary>Adds the repository and the service.</summary>
-    public static IServiceCollection AddMemberPortalScreens(this IServiceCollection services)
-    {
-        services.AddSingleton<IMemberLetterRepository, MemberLetterRepository>();
-        services.AddScoped<MemberLetterService>();
-        return services;
     }
 }

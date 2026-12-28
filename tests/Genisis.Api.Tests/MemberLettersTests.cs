@@ -22,7 +22,7 @@ public class MemberLettersTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         public Task<MemberLetterDetail?> GetAsync(IDbSession session, string requestNo) => Task.FromResult<MemberLetterDetail?>(null);
 
-        public Task<MemberLetterFile?> DocumentAsync(IDbSession session, string requestNo, int documentId) => Task.FromResult<MemberLetterFile?>(null);
+        public Task<MemberRequestFile?> DocumentAsync(IDbSession session, string requestNo, int documentId) => Task.FromResult<MemberRequestFile?>(null);
 
         public Task<int> SetStatusAsync(IDbSession session, string requestNo, string status, string note, string userCode)
         {

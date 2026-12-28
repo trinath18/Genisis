@@ -21,7 +21,7 @@ Set `Auth:JwtKey` (32+ characters) to keep users logged in across restarts; when
 
 ## Member portal
 
-Members have their own app, server and repository: [GenesisMember](https://github.com/trinath18/GenesisMember). This API only has the staff side of their guarantee letter requests, `/api/case/member-letters` (`src/Genisis.Api/MemberPortal`). It needs the scripts in `sql/member` of that repository.
+Members have their own app, server and repository: [GenesisMember](https://github.com/trinath18/GenesisMember). This API only has the staff side of what members send for their hospital cover (`src/Genisis.Api/MemberPortal`): guarantee letter requests, `/api/case/member-letters`, and claims for bills they paid, `/api/case/member-claims`. Clinic claims go to Genesis CIS. It needs the scripts in `sql/member` of that repository.
 
 ## Login
 

@@ -29,7 +29,7 @@ public class MemberLettersController(MemberLetterService service) : ApiControlle
 
     /// <summary>Asks the member for information.</summary>
     [HttpPost("{requestNo}/ask")]
-    public async Task<IActionResult> Ask(string requestNo, MemberLetterNoteRequest request)
+    public async Task<IActionResult> Ask(string requestNo, MemberRequestNote request)
     {
         await service.AskAsync(requestNo, request.Note!, UserCode);
         return Ok(new { message = "The member has been asked." });
@@ -37,7 +37,7 @@ public class MemberLettersController(MemberLetterService service) : ApiControlle
 
     /// <summary>Declines the request.</summary>
     [HttpPost("{requestNo}/decline")]
-    public async Task<IActionResult> Decline(string requestNo, MemberLetterNoteRequest request)
+    public async Task<IActionResult> Decline(string requestNo, MemberRequestNote request)
     {
         await service.DeclineAsync(requestNo, request.Note!, UserCode);
         return Ok(new { message = "The request is declined." });
@@ -45,7 +45,7 @@ public class MemberLettersController(MemberLetterService service) : ApiControlle
 
     /// <summary>Links the case registered for the request.</summary>
     [HttpPut("{requestNo}/case")]
-    public async Task<IActionResult> LinkCase(string requestNo, MemberLetterCaseRequest request)
+    public async Task<IActionResult> LinkCase(string requestNo, MemberRequestCase request)
     {
         await service.LinkCaseAsync(requestNo, request.CaseNo!, UserCode);
         return Ok(new { message = "The case is linked." });
